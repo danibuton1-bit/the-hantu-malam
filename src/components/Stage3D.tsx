@@ -1,41 +1,59 @@
-// Free Fire–style 3D stage: squad avatars standing on a lit platform with idle animation; optional hovering Kuyang. Drag to rotate.
+// Lobby 3D stage: squad avatars on a hexagonal altar over a transparent canvas (lobby video stays fully visible behind).
+// Solo: drag rotates only your own character. Squad: no rotation; tapping your own character opens the emote wheel.
+// Pair emotes (hug/kiss) walk the actor to the nearest squad mate, both turn to face each other, then return.
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { buildAvatar, nameTag, type Avatar } from "@/lib/avatar3d";
 import { buildKuyang } from "@/lib/kuyang3d";
 import type { CharId } from "@/lib/art";
 import { getGfx, pixelRatioFor } from "@/lib/graphics";
+import { PAIR_EMOTES } from "@/lib/emotes";
 
 export type StageActor = { key: string; karakter: CharId; nama?: string; emote?: string | null; walk?: boolean; crown?: boolean };
 
-export function Stage3D({ actors, kuyang = false, className, kuyangOnly = false }: { actors: StageActor[]; kuyang?: boolean; kuyangOnly?: boolean; className?: string }) {
+const FACE_CAMERA = Math.PI; // avatars are modelled facing -Z; the camera sits on +Z
+
+export function Stage3D({ actors, kuyang = false, className, kuyangOnly = false, selfKey, onSelfTap }: { actors: StageActor[]; kuyang?: boolean; kuyangOnly?: boolean; className?: string; selfKey?: string; onSelfTap?: () => void }) {
   const wrap = useRef<HTMLDivElement>(null);
   const live = useRef(actors); live.current = actors;
+  const tapRef = useRef(onSelfTap); tapRef.current = onSelfTap;
   const sig = actors.map((a) => a.key + a.karakter + (a.nama ?? "")).join("|");
 
   useEffect(() => {
     const host = wrap.current!; const canvas = document.createElement("canvas");
     canvas.className = "block h-full w-full touch-none"; host.appendChild(canvas);
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(pixelRatioFor(getGfx(), window.devicePixelRatio || 1, window.matchMedia("(pointer: coarse)").matches, false));
     renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x0a0306, 6, 14);
+    const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 50);
-    scene.add(new THREE.HemisphereLight(0xb8a0ff, 0x200808, 0.9));
+    scene.add(new THREE.HemisphereLight(0xb8a0ff, 0x200808, 1.0));
     const key = new THREE.SpotLight(0xffe2b0, 60, 14, 0.55, 0.5, 1.4); key.position.set(1.5, 5, 4); scene.add(key, key.target);
     const rim = new THREE.PointLight(0xc4121f, 12, 8); rim.position.set(0, 2.5, -2.5); scene.add(rim);
     const stage = new THREE.Group(); scene.add(stage);
     const n = Math.max(1, live.current.length);
-    // open free-standing floor (no round podium), fades into fog like a Free Fire lobby
-    const floorTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d")!; g.fillStyle = "#1a1216"; g.fillRect(0, 0, 128, 128); g.strokeStyle = "#2a1c22"; g.lineWidth = 2; for (let i = 0; i <= 128; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 128); g.moveTo(0, i); g.lineTo(128, i); g.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(20, 20); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.55, metalness: 0.3 }));
-    floor.rotation.x = -Math.PI / 2; scene.add(floor);
-    const avs: { a: Avatar; key: string }[] = [];
+    const self = kuyangOnly ? -1 : live.current.findIndex((a) => a.key === selfKey);
+
+    // hexagonal ritual altar (only the podium is drawn, no floor plane, so the video is never cut)
+    const altarR = kuyangOnly ? 1.1 : Math.max(1.0, n * 0.62 + 0.3);
+    const altar = new THREE.Group(); stage.add(altar);
+    const stone = new THREE.MeshStandardMaterial({ color: 0x1c1418, roughness: 0.6, metalness: 0.35 });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(altarR + 0.12, altarR + 0.22, 0.14, 6), stone); base.position.y = -0.09; altar.add(base);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(altarR, altarR + 0.06, 0.06, 6), new THREE.MeshStandardMaterial({ color: 0x2a1b22, roughness: 0.4, metalness: 0.5 })); top.position.y = -0.01; altar.add(top);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(altarR - 0.08, altarR - 0.02, 6), new THREE.MeshBasicMaterial({ color: 0xc4121f, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6; ring.position.y = 0.025; altar.add(ring);
+    altar.rotation.y = Math.PI / 6;
+
+    const avs: { a: Avatar; key: string; home: THREE.Vector3; baseRot: number; tag: THREE.Object3D | null }[] = [];
     if (!kuyangOnly) live.current.forEach((ac, i) => {
       const a = buildAvatar(ac.karakter, (p) => new THREE.MeshStandardMaterial(p), false);
-      a.root.position.x = (i - (n - 1) / 2) * 1.05; a.root.rotation.y = (i - (n - 1) / 2) * -0.18; stage.add(a.root);
-      if (ac.nama) { const t = nameTag(ac.nama, ac.crown ? "#e8b730" : "#f4efe6"); t.position.set(a.root.position.x, 1.95, 0); stage.add(t); }
-      avs.push({ a, key: ac.key });
+      const x = (i - (n - 1) / 2) * 1.05;
+      const baseRot = FACE_CAMERA + (i - (n - 1) / 2) * 0.12;
+      a.root.position.set(x, 0, 0); a.root.rotation.y = baseRot; stage.add(a.root);
+      let tag: THREE.Object3D | null = null;
+      if (ac.nama) { tag = nameTag(ac.nama, ac.crown ? "#e8b730" : "#f4efe6"); tag.position.set(x, 1.95, 0); stage.add(tag); }
+      avs.push({ a, key: ac.key, home: new THREE.Vector3(x, 0, 0), baseRot, tag });
     });
     const ku = kuyang || kuyangOnly ? buildKuyang(false) : null;
     if (ku) { ku.root.position.set(0, 0, kuyangOnly ? 0 : -1.4); ku.root.scale.setScalar(kuyangOnly ? 1.6 : 1.2); stage.add(ku.root); }
@@ -44,26 +62,61 @@ export function Stage3D({ actors, kuyang = false, className, kuyangOnly = false 
       const dist = Math.max(3.6, (span / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.min(1.4, camera.aspect) + 1);
       camera.position.set(0, kuyangOnly ? 2.4 : 1.5, dist); camera.lookAt(0, kuyangOnly ? 2.2 : 1.0, 0); camera.updateProjectionMatrix(); };
     resize(); const ro = new ResizeObserver(resize); ro.observe(host);
-    let rotY = 0, vel = 0, drag: number | null = null, lx = 0;
-    const pd = (e: PointerEvent) => { drag = e.pointerId; lx = e.clientX; };
-    const pm = (e: PointerEvent) => { if (drag !== e.pointerId) return; vel = (e.clientX - lx) * 0.01; rotY += vel; lx = e.clientX; };
-    const pu = (e: PointerEvent) => { if (drag === e.pointerId) drag = null; };
+
+    // input: solo drag spins only your own avatar; a short tap on your own avatar opens the emote wheel
+    const canRotate = n === 1 && !kuyangOnly;
+    let spin = 0, vel = 0, drag: number | null = null, lx = 0, sx = 0, sy = 0;
+    const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+    const pd = (e: PointerEvent) => { drag = e.pointerId; lx = sx = e.clientX; sy = e.clientY; };
+    const pm = (e: PointerEvent) => { if (drag !== e.pointerId || !canRotate) return; vel = (e.clientX - lx) * 0.01; spin += vel; lx = e.clientX; };
+    const pu = (e: PointerEvent) => {
+      if (drag !== e.pointerId) return; drag = null;
+      if (Math.hypot(e.clientX - sx, e.clientY - sy) > 8 || self < 0) return;
+      const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const me = avs[self]; if (me && ray.intersectObject(me.a.root, true).length) tapRef.current?.();
+    };
     canvas.addEventListener("pointerdown", pd); window.addEventListener("pointermove", pm); window.addEventListener("pointerup", pu);
+
+    const tmp = new THREE.Vector3();
     let raf = 0, last = performance.now(); const t0 = last;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = (now - t0) / 1000;
-      if (drag === null) { vel *= Math.exp(-dt * 3); rotY += vel + (Math.abs(vel) < 0.002 ? Math.sin(t * 0.3) * 0.0015 : 0); }
-      stage.rotation.y = rotY;
-      avs.forEach(({ a, key: k }, i) => { const ac = live.current.find((x) => x.key === k); a.update({ dt, t: t + i * 0.7, moving: !!ac?.walk, pitch: 0, emote: ac?.emote ?? null }); });
+      if (drag === null) vel *= Math.exp(-dt * 3), spin += vel;
+      // pair emotes: find who is hugging whom
+      const partner = new Map<number, number>();
+      avs.forEach((v, i) => {
+        const ac = live.current.find((x) => x.key === v.key);
+        if (!ac?.emote || !PAIR_EMOTES.includes(ac.emote) || avs.length < 2) return;
+        let best = -1, bd = Infinity; avs.forEach((o, j) => { if (j !== i) { const d = Math.abs(o.home.x - v.home.x); if (d < bd) { bd = d; best = j; } } });
+        if (best >= 0 && !partner.has(i)) { partner.set(i, best); if (!partner.has(best)) partner.set(best, i); }
+      });
+      avs.forEach((v, i) => {
+        const ac = live.current.find((x) => x.key === v.key);
+        const p = partner.get(i);
+        let target = v.home, rot = v.baseRot + (i === self && canRotate ? spin : 0), moving = !!ac?.walk;
+        if (p !== undefined) {
+          const o = avs[p]!; const mid = (v.home.x + o.home.x) / 2; const side = Math.sign(v.home.x - o.home.x) || 1;
+          target = tmp.set(mid + side * 0.24, 0, 0.15);
+          rot = side > 0 ? Math.PI / 2 : -Math.PI / 2; // face partner along X (model faces -Z)
+        }
+        const pos = v.a.root.position; const dx = target.x - pos.x, dz = target.z - pos.z;
+        if (Math.hypot(dx, dz) > 0.03) { moving = true; const k = 1 - Math.exp(-dt * 4); pos.x += dx * k; pos.z += dz * k; }
+        let dr = rot - v.a.root.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); v.a.root.rotation.y += dr * (1 - Math.exp(-dt * 8));
+        if (v.tag) v.tag.position.set(pos.x, 1.95, pos.z);
+        const emote = p !== undefined && moving ? null : ac?.emote ?? (p !== undefined ? live.current.find((x) => x.key === avs[p]!.key)?.emote ?? null : null);
+        v.a.update({ dt, t: t + i * 0.7, moving, pitch: 0, emote });
+      });
       if (ku) { ku.update({ t, dt, moving: false }); if (!kuyangOnly) ku.root.position.y += 0.2; else ku.root.position.y -= 0.6; }
       rim.intensity = 10 + Math.sin(t * 5) * 3;
+      (ring.material as THREE.MeshBasicMaterial).opacity = 0.6 + Math.sin(t * 2) * 0.25;
       renderer.render(scene, camera);
     };
     raf = requestAnimationFrame(loop);
     host.dataset["sceneReady"] = "1";
     return () => { cancelAnimationFrame(raf); ro.disconnect(); canvas.removeEventListener("pointerdown", pd); window.removeEventListener("pointermove", pm); window.removeEventListener("pointerup", pu); renderer.dispose(); canvas.remove(); };
-  }, [sig, kuyang, kuyangOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sig, kuyang, kuyangOnly, selfKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={wrap} className={className} />;
 }

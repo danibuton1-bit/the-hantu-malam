@@ -1,8 +1,15 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { Crown, Play, Users, X } from "lucide-react";
-import { EmoteIcon, EmoteWheel } from "@/components/Art";
+import { BookOpen, Crown, Flame, Package, Play, Store, Users, X } from "lucide-react";
+
+const LOBBY_FEATURES = [
+  { id: "pasar", label: "Pasar Malam", icon: Store },
+  { id: "peti", label: "Peti Karakter", icon: Package },
+  { id: "jurnal", label: "Jurnal Buronan", icon: BookOpen },
+  { id: "ritual", label: "Malam Ritual", icon: Flame },
+] as const;
+import { EmoteWheel } from "@/components/Art";
 import { SocialPanel } from "@/components/Social";
 import { useApp } from "@/components/AppState";
 import { Game, type GamePlayer } from "@/components/Game";
@@ -123,6 +130,7 @@ function Lobby() {
   const [emotes, setEmotes] = useState<Record<string, { e: string | null; k: number }>>({});
   const [readyIds, setReadyIds] = useState<Set<string>>(new Set());
   const [wheel, setWheel] = useState(false);
+  const [feature, setFeature] = useState<string | null>(null);
   const myReady = useRef(false);
   const lobbyCh = useRef<RealtimeChannel | null>(null);
   const seen = useRef<Record<string, number>>({});
@@ -284,7 +292,7 @@ function Lobby() {
             ? <video key={bg.id} src={bg.src} autoPlay muted loop playsInline preload="auto" onError={() => setBgErr((e) => ({ ...e, [bg.id]: true }))} className="h-full w-full object-cover" />
             : <img key={bg.id} src={bg.src} alt="" onError={() => setBgErr((e) => ({ ...e, [bg.id]: true }))} className="h-full w-full object-cover" />)
             : <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-card to-void text-2xl font-black tracking-[0.3em] text-muted-foreground/60">HANTU MALAM</div>}
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-void/70" />
+          <div className="absolute inset-0 bg-gradient-to-b from-void/40 via-transparent to-void/50" />
         </div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-void via-void/80 to-transparent" />
@@ -302,10 +310,25 @@ function Lobby() {
       </header>
 
       {/* squad on a 3D stage */}
-      <Stage3D className="absolute inset-x-[14%] bottom-[16%] top-[14%] cursor-grab" kuyang={players.some((p) => p.pref === "ghost")} actors={actors} />
+      <Stage3D className="absolute inset-x-[14%] bottom-[16%] top-[14%]" selfKey={account.id} onSelfTap={() => setWheel(true)} kuyang={players.some((p) => p.pref === "ghost")} actors={actors} />
 
-      {/* emote */}
-      <button onClick={() => setWheel(true)} className="absolute left-3 top-1/2 z-10 flex size-14 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-gold/70 bg-card/80 text-foreground" aria-label="Emote"><EmoteIcon id="dance" className="size-5" /><span className="text-[9px] font-bold">EMOTE</span></button>
+      {/* left feature bar (original Hantu Malam names) */}
+      <nav className="absolute left-2 top-[22%] z-10 flex flex-col gap-2">
+        {LOBBY_FEATURES.map((f) => (
+          <button key={f.id} onClick={() => setFeature(f.label)} className="group flex w-16 flex-col items-center gap-0.5 rounded-xl border border-gold/40 bg-card/75 px-1 py-1.5 backdrop-blur transition hover:border-gold" aria-label={f.label}>
+            <f.icon className="size-5 text-gold transition group-hover:scale-110" />
+            <span className="text-center text-[8px] font-bold leading-tight text-foreground">{f.label}</span>
+          </button>
+        ))}
+      </nav>
+      {feature && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-void/70" onClick={() => setFeature(null)}>
+          <div className="game-panel rounded-xl px-6 py-5 text-center">
+            <div className="font-horror text-2xl text-gold">{feature}</div>
+            <p className="mt-1 text-xs text-muted-foreground">Segera hadir di pembaruan berikutnya.</p>
+          </div>
+        </div>
+      )}
       <EmoteWheel open={wheel} onClose={() => setWheel(false)} onPick={doEmote} />
 
       {/* squad list + role */}
