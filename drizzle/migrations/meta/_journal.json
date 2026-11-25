@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795422877396,
+      "tag": "0000_hantu_malam_game",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795422896285,
+      "tag": "0001_squad_lobby_and_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795496597546,
+      "tag": "0002_team_mode_and_petak",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795594499685,
+      "tag": "0003_system_announcements_mailbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795596388628,
+      "tag": "0004_secure_rooms_players_game_state_and_media_storage",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795612039983,
+      "tag": "0005_noop_sync",
+      "breakpoints": true
+    }
+  ]
+}
