@@ -262,33 +262,57 @@ export type Database = {
       profiles: {
         Row: {
           avatar: string | null
+          bingkai: string | null
           created_at: string
           id: string
           karakter_pilihan: string
           kode_id: string
+          koin: number
+          koleksi: string[]
+          last_award_at: string | null
+          matches: number
           nama: string
+          rp: number
           tanggal_lahir: string
           username: string
+          wins: number
+          xp: number
         }
         Insert: {
           avatar?: string | null
+          bingkai?: string | null
           created_at?: string
           id?: string
           karakter_pilihan?: string
           kode_id: string
+          koin?: number
+          koleksi?: string[]
+          last_award_at?: string | null
+          matches?: number
           nama: string
+          rp?: number
           tanggal_lahir: string
           username: string
+          wins?: number
+          xp?: number
         }
         Update: {
           avatar?: string | null
+          bingkai?: string | null
           created_at?: string
           id?: string
           karakter_pilihan?: string
           kode_id?: string
+          koin?: number
+          koleksi?: string[]
+          last_award_at?: string | null
+          matches?: number
           nama?: string
+          rp?: number
           tanggal_lahir?: string
           username?: string
+          wins?: number
+          xp?: number
         }
         Relationships: []
       }
@@ -357,17 +381,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      award_match: {
+        Args: { p_id: string; p_kode: string; p_won: boolean }
+        Returns: Json
+      }
       create_profile: {
         Args: { p_karakter: string; p_nama: string; p_tanggal: string }
         Returns: {
           avatar: string | null
+          bingkai: string | null
           created_at: string
           id: string
           karakter_pilihan: string
           kode_id: string
+          koin: number
+          koleksi: string[]
+          last_award_at: string | null
+          matches: number
           nama: string
+          rp: number
           tanggal_lahir: string
           username: string
+          wins: number
+          xp: number
         }
         SetofOptions: {
           from: "*"
@@ -394,6 +430,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      get_my_stats: { Args: { p_id: string; p_kode: string }; Returns: Json }
       has_password: { Args: { p_id: string; p_kode: string }; Returns: boolean }
       is_admin: { Args: { p_id: string; p_kode: string }; Returns: boolean }
       join_squad_room: {
@@ -447,13 +484,21 @@ export type Database = {
         Args: { p_kode: string; p_nama: string }
         Returns: {
           avatar: string | null
+          bingkai: string | null
           created_at: string
           id: string
           karakter_pilihan: string
           kode_id: string
+          koin: number
+          koleksi: string[]
+          last_award_at: string | null
+          matches: number
           nama: string
+          rp: number
           tanggal_lahir: string
           username: string
+          wins: number
+          xp: number
         }[]
         SetofOptions: {
           from: "*"
@@ -515,17 +560,29 @@ export type Database = {
         Args: { p_data: string; p_id: string; p_kode: string }
         Returns: boolean
       }
+      set_bingkai: {
+        Args: { p_bingkai: string; p_id: string; p_kode: string }
+        Returns: boolean
+      }
       set_karakter: {
         Args: { p_id: string; p_karakter: string; p_kode: string }
         Returns: {
           avatar: string | null
+          bingkai: string | null
           created_at: string
           id: string
           karakter_pilihan: string
           kode_id: string
+          koin: number
+          koleksi: string[]
+          last_award_at: string | null
+          matches: number
           nama: string
+          rp: number
           tanggal_lahir: string
           username: string
+          wins: number
+          xp: number
         }
         SetofOptions: {
           from: "*"
@@ -542,6 +599,7 @@ export type Database = {
         Args: { p_code: string; p_id: string; p_kode: string; p_pref: string }
         Returns: undefined
       }
+      spin_pusaka: { Args: { p_id: string; p_kode: string }; Returns: Json }
       start_room_match: {
         Args: {
           p_code: string

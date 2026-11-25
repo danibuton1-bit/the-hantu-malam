@@ -10,24 +10,27 @@ import { formatTanggal, saveAvatar, shrinkPhoto } from "@/lib/account";
 import { levelFor, rankFor, XP_PER_LEVEL } from "@/lib/rank";
 import { getSlots } from "@/lib/emote-slots";
 import { emoteLabel } from "@/lib/emotes";
+import { FRAMES, setBingkai, useStats } from "@/lib/stats";
 
 const TABS = ["Ikhtisar", "Rekam Jejak", "Koleksi", "Skor Nyali"] as const;
 
-export function PlayerAvatar({ src, nama, className = "" }: { src?: string | null | undefined; nama: string; className?: string }) {
-  return src ? <img src={src} alt={nama} className={`rounded-full object-cover ${className}`} />
-    : <div className={`flex items-center justify-center rounded-full bg-muted font-horror text-gold ${className}`}>{nama.slice(0, 1).toUpperCase()}</div>;
+export function PlayerAvatar({ src, nama, className = "", frame }: { src?: string | null | undefined; nama: string; className?: string; frame?: string | null | undefined }) {
+  const st = frame && FRAMES[frame] ? { borderColor: FRAMES[frame].color, boxShadow: `0 0 10px ${FRAMES[frame].color}` } : undefined;
+  return src ? <img src={src} alt={nama} style={st} className={`rounded-full object-cover ${className}`} />
+    : <div style={st} className={`flex items-center justify-center rounded-full bg-muted font-horror text-gold ${className}`}>{nama.slice(0, 1).toUpperCase()}</div>;
 }
 
 export function ProfileScreen({ onClose }: { onClose: () => void }) {
   const { account, setAccount } = useApp();
   const admin = useIsAdmin(account);
+  const stats = useStats(account);
   const [tab, setTab] = useState<(typeof TABS)[number]>("Ikhtisar");
   const [card, setCard] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => { if (account) void renderIdCard(account, admin === true).then(setCard); }, [account, admin]);
   if (!account) return null;
-  const xp = 0, rp = 0; // filled in by match results (rank system)
+  const { xp, rp, koin, matches, wins, koleksi, bingkai } = stats;
   const rank = rankFor(rp), lvl = levelFor(xp);
 
   async function pick(f: File | undefined) {
@@ -49,14 +52,16 @@ export function ProfileScreen({ onClose }: { onClose: () => void }) {
         <Stage3D className="absolute inset-0 top-8" actors={[{ key: account.id, karakter: account.karakter_pilihan, nama: account.nama }]} selfKey={account.id} />
         <div className="game-panel absolute bottom-2 left-2 max-w-[60%] rounded-lg p-2 text-[11px]">
           {tab === "Ikhtisar" && <><div>Karakter: <b>{CHARACTERS[account.karakter_pilihan].nama}</b></div><div>Bergabung: {formatTanggal(account.created_at.slice(0, 10))}</div></>}
-          {tab === "Rekam Jejak" && <><div>Total match: 0 · Menang: 0</div><div className="text-muted-foreground">Statistik mulai tercatat setelah sistem pangkat aktif.</div></>}
-          {tab === "Koleksi" && <><div>Kostum: <b>{CHARACTERS[account.karakter_pilihan].nama}</b></div><div>Roda emote: {getSlots().map(emoteLabel).join(", ")}</div></>}
+          {tab === "Rekam Jejak" && <><div>Total match: {matches} · Menang: {wins}</div><div>Win rate: {matches ? Math.round((wins / matches) * 100) : 0}% · Koin: {koin}</div></>}
+          {tab === "Koleksi" && <><div>Kostum: <b>{CHARACTERS[account.karakter_pilihan].nama}</b></div><div>Roda emote: {getSlots().map(emoteLabel).join(", ")}</div>
+            <div className="mt-1 flex flex-wrap gap-1">{koleksi.length === 0 ? <span className="text-muted-foreground">Bingkai: belum punya (dapatkan di Putaran Pusaka)</span> : koleksi.filter((k) => FRAMES[k]).map((k) => (
+              <button key={k} onClick={() => void setBingkai(account, bingkai === k ? null : k)} className="rounded border px-1.5 py-0.5" style={{ borderColor: FRAMES[k]!.color, color: FRAMES[k]!.color }}>{FRAMES[k]!.nama}{bingkai === k ? " ✓" : ""}</button>))}</div></>}
           {tab === "Skor Nyali" && <><div className="font-bold text-chart-4">100 / 100 — Sportif</div><div className="text-muted-foreground">Turun bila sering keluar di tengah pertandingan.</div></>}
         </div>
       </section>
       <aside className="flex w-64 shrink-0 flex-col gap-2 border-l border-border bg-card/70 p-3 pt-12">
         <div className="relative mx-auto">
-          <PlayerAvatar src={account.avatar} nama={account.nama} className="size-20 border-2" />
+          <PlayerAvatar src={account.avatar} nama={account.nama} frame={bingkai} className="size-20 border-2" />
           <button onClick={() => file.current?.click()} aria-label="Ganti foto" className="absolute -bottom-1 -right-1 flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground"><Camera className="size-3.5" /></button>
           <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0])} />
         </div>

@@ -13,6 +13,8 @@ import { Joystick } from "./Joystick";
 import { MicButton } from "./MicButton";
 import { MuteButton } from "./MuteButton";
 import { ExitMatchButton } from "./ExitMatchButton";
+import { awardMatch } from "@/lib/stats";
+import { useApp } from "./AppState";
 import { Button } from "./ui/button";
 
 type Live = { x: number; y: number; tx: number; ty: number; yaw: number; pitch: number; moving: boolean; disguise: PropKind | null; crouch: boolean; dead: boolean; locked: boolean };
@@ -228,6 +230,12 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
   }, [code, me, players.map((p) => p.id).join(), startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const iHunt = hud.hunter === me, iDead = !!hud.dead[me];
+  const { account } = useApp();
+  const [reward, setReward] = useState("");
+  useEffect(() => {
+    if (!result || !account) return;
+    void awardMatch(account.id, account.kode_id, iHunt === (result.winner === "hunter")).then((r) => setReward(r && !r.skipped ? `+${r.rp} RP · +${r.xp} XP · +${r.koin} Koin` : ""));
+  }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
   const phaseName = hud.phase === "roll" ? "PENGACAKAN" : hud.phase === "hide" ? "WAKTU SEMBUNYI" : hud.phase === "hunt" ? "PERBURUAN" : "SELESAI";
   const bars = (on: boolean) => <span className="flex h-3 items-end gap-px">{[0, 1, 2, 3].map((i) => <span key={i} className={`w-0.5 rounded-sm ${on ? "animate-pulse bg-chart-4" : "bg-muted-foreground/40"}`} style={{ height: on ? `${40 + ((i * 37) % 60)}%` : "25%", animationDelay: `${i * 90}ms` }} />)}</span>;
   const btn = "pointer-events-auto flex flex-col items-center justify-center rounded-full border-2 text-[10px] font-bold";
@@ -273,6 +281,7 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
       {result && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-void/85 p-6 text-center">
           <h1 className={`font-horror text-5xl ${result.winner === "hunter" ? "text-primary" : "text-gold"}`}>{result.winner === "hunter" ? "PEMBURU MENANG!" : "YANG BERSEMBUNYI MENANG!"}</h1>
+          {reward && <p className="font-bold text-gold">{reward}</p>}
           <p className="text-muted-foreground">Ronde berikutnya pemburunya: <b className="text-foreground">{nama(result.next)}</b></p>
           <p className="text-xs text-muted-foreground">Ronde baru dimulai sebentar lagi...</p>
           <div className="flex gap-2">{isHost && <Button variant="secondary" onClick={onBackToLobby}>Kembali ke Lobby</Button>}<Button variant="secondary" onClick={onLeave}>Keluar</Button></div>

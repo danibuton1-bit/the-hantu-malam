@@ -24,6 +24,7 @@ import { MailboxDialog } from "@/components/MailboxDialog";
 import { ProfileCorner } from "@/components/ProfileCorner";
 import { Stage3D } from "@/components/Stage3D";
 import { VaultScreen } from "@/components/VaultScreen";
+import { PusakaScreen } from "@/components/PusakaScreen";
 import { DEFAULT_SLOTS, getSlots } from "@/lib/emote-slots";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -134,6 +135,7 @@ function Lobby() {
   const [wheel, setWheel] = useState(false);
   const [feature, setFeature] = useState<string | null>(null);
   const [vault, setVault] = useState(false);
+  const [pusaka, setPusaka] = useState(false);
   const [slots, setSlotsS] = useState<string[]>(DEFAULT_SLOTS);
   useEffect(() => { if (!vault) setSlotsS(getSlots()); }, [vault]);
   const myReady = useRef(false);
@@ -320,7 +322,7 @@ function Lobby() {
       {/* left feature bar (original Hantu Malam names) */}
       <nav className="absolute left-2 top-[22%] z-10 flex flex-col gap-2">
         {LOBBY_FEATURES.map((f) => (
-          <button key={f.id} onClick={() => (f.id === "peti" ? setVault(true) : setFeature(f.label))} className="group flex w-16 flex-col items-center gap-0.5 rounded-xl border border-gold/40 bg-card/75 px-1 py-1.5 backdrop-blur transition hover:border-gold" aria-label={f.label}>
+          <button key={f.id} onClick={() => (f.id === "peti" ? setVault(true) : f.id === "pasar" ? setPusaka(true) : setFeature(f.label))} className="group flex w-16 flex-col items-center gap-0.5 rounded-xl border border-gold/40 bg-card/75 px-1 py-1.5 backdrop-blur transition hover:border-gold" aria-label={f.label}>
             <f.icon className="size-5 text-gold transition group-hover:scale-110" />
             <span className="text-center text-[8px] font-bold leading-tight text-foreground">{f.label}</span>
           </button>
@@ -336,6 +338,7 @@ function Lobby() {
       )}
       <EmoteWheel open={wheel} ids={slots} onClose={() => setWheel(false)} onPick={doEmote} />
       {vault && <VaultScreen onClose={() => setVault(false)} />}
+      {pusaka && <PusakaScreen onClose={() => setPusaka(false)} />}
 
       {/* squad list + role */}
       <div className="absolute bottom-2 left-2 z-10 flex w-52 flex-col gap-1.5">

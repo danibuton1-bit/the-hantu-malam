@@ -15,6 +15,7 @@ import { toContent } from "@/lib/orient";
 import { PAIR_EMOTES, emoteLabel } from "@/lib/emotes";
 import { MuteButton } from "./MuteButton";
 import { ExitMatchButton } from "./ExitMatchButton";
+import { awardMatch } from "@/lib/stats";
 import { Button } from "./ui/button";
 import { SurvivalRadio } from "./SurvivalRadio";
 
@@ -452,6 +453,11 @@ export function Game({ code, me, kode = "", players, startedAt, isHost, onBackTo
 
   const spectating = hud.statuses[me] === "caught";
   const won = outcome === "hunters" ? !amGhost : amGhost;
+  const [reward, setReward] = useState<string>("");
+  useEffect(() => {
+    if (!outcome || !kode) return;
+    void awardMatch(me, kode, won).then((r) => setReward(r && !r.skipped ? `+${r.rp} RP · +${r.xp} XP · +${r.koin} Koin` : ""));
+  }, [outcome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-void">
@@ -530,6 +536,7 @@ export function Game({ code, me, kode = "", players, startedAt, isHost, onBackTo
           <h1 className={`font-horror text-drip text-5xl ${won ? "text-gold" : "text-primary"}`}>
             {outcome === "hunters" ? (amGhost ? "PEMBURU KABUR..." : "KAMU BERHASIL KABUR!") : "HANTU MENANG..."}
           </h1>
+          {reward && <p className="font-bold text-gold">{reward}</p>}
           <p className="text-muted-foreground">{won ? "Kamu menang malam ini." : "Malam ini milik kegelapan."}</p>
           <div className="flex gap-3">
             {isHost && <Button size="lg" onClick={onBackToLobby}>Main Lagi</Button>}
