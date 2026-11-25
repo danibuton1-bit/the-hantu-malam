@@ -22,6 +22,7 @@ import { MuteButton } from "@/components/MuteButton";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { MailboxDialog } from "@/components/MailboxDialog";
 import { ProfileCorner } from "@/components/ProfileCorner";
+import { AssistantWidget } from "@/components/AssistantWidget";
 import { DiamondTopUp } from "@/components/DiamondTopUp";
 import { usePrimes, vipName } from "@/lib/prime";
 import { Stage3D } from "@/components/Stage3D";
@@ -310,6 +311,7 @@ function Lobby() {
       <header className="absolute inset-x-0 top-0 z-30 flex items-start gap-2 p-2">
         <div className="w-52"><ProfileCorner /></div>
         <div className="flex-1" />
+        <AssistantWidget />
         <DiamondTopUp />
         <div className="flex items-center gap-1 rounded-lg border border-border bg-card/80 px-2 py-2 text-xs"><Users className="size-4 text-primary" />{online.length}</div>
         {isAdmin && <Link to="/admin" className="flex items-center gap-1 rounded-lg border border-gold/70 bg-card/80 px-2 py-2 text-xs font-bold text-gold"><Crown className="size-4" />ADMIN</Link>}
