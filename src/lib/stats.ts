@@ -2,9 +2,10 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Profile } from "./account";
+import { CHARACTERS, PRIZE_CHARS, type CharId } from "./art";
 
-export type Stats = { rp: number; xp: number; koin: number; matches: number; wins: number; koleksi: string[]; bingkai: string | null };
-export const EMPTY_STATS: Stats = { rp: 0, xp: 0, koin: 0, matches: 0, wins: 0, koleksi: [], bingkai: null };
+export type Stats = { rp: number; xp: number; koin: number; matches: number; wins: number; koleksi: string[]; bingkai: string | null; diamond: number; total_topup: number; prime: number };
+export const EMPTY_STATS: Stats = { rp: 0, xp: 0, koin: 0, matches: 0, wins: 0, koleksi: [], bingkai: null, diamond: 0, total_topup: 0, prime: 1 };
 const EVT = "hm-stats";
 export const refreshStats = () => window.dispatchEvent(new Event(EVT));
 
@@ -44,5 +45,6 @@ export async function setBingkai(p: Profile, b: string | null) {
   refreshStats();
 }
 export function prizeLabel(x: { prize: string; amount: number }) {
+  if (PRIZE_CHARS.includes(x.prize as CharId)) return `Karakter ${CHARACTERS[x.prize as CharId].nama}`;
   return FRAMES[x.prize]?.nama ?? (x.prize === "koin" ? `${x.amount} Koin` : `${x.amount} XP`);
 }

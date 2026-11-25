@@ -22,6 +22,8 @@ import { MuteButton } from "@/components/MuteButton";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { MailboxDialog } from "@/components/MailboxDialog";
 import { ProfileCorner } from "@/components/ProfileCorner";
+import { DiamondTopUp } from "@/components/DiamondTopUp";
+import { usePrimes, vipName } from "@/lib/prime";
 import { Stage3D } from "@/components/Stage3D";
 import { VaultScreen } from "@/components/VaultScreen";
 import { PusakaScreen } from "@/components/PusakaScreen";
@@ -142,6 +144,7 @@ function Lobby() {
   const lobbyCh = useRef<RealtimeChannel | null>(null);
   const seen = useRef<Record<string, number>>({});
   const playersRef = useRef(players); playersRef.current = players;
+  usePrimes(players.length ? players.map((p) => p.id) : account ? [account.id] : []);
 
   const playEmote = useCallback((id: string, e: string) => {
     const k = Math.random();
@@ -288,7 +291,7 @@ function Lobby() {
   const iAmReady = readyIds.has(account.id);
   const ghostWanted = players.filter((p) => p.pref === "ghost").length;
   const actors = (players.length ? players : [{ id: account.id, nama: account.nama, karakter: account.karakter_pilihan } as GamePlayer]).slice(0, 4)
-    .map((p, i) => ({ key: p.id, karakter: p.karakter, nama: p.nama, crown: i === 0 && players.length > 1, emote: emotes[p.id]?.e ?? null }));
+    .map((p, i) => ({ key: p.id, karakter: p.karakter, nama: vipName(p.id, p.nama), crown: i === 0 && players.length > 1, emote: emotes[p.id]?.e ?? null }));
 
   return (
     <main className="relative h-full min-h-full overflow-hidden bg-background">
@@ -307,6 +310,7 @@ function Lobby() {
       <header className="absolute inset-x-0 top-0 z-30 flex items-start gap-2 p-2">
         <div className="w-52"><ProfileCorner /></div>
         <div className="flex-1" />
+        <DiamondTopUp />
         <div className="flex items-center gap-1 rounded-lg border border-border bg-card/80 px-2 py-2 text-xs"><Users className="size-4 text-primary" />{online.length}</div>
         {isAdmin && <Link to="/admin" className="flex items-center gap-1 rounded-lg border border-gold/70 bg-card/80 px-2 py-2 text-xs font-bold text-gold"><Crown className="size-4" />ADMIN</Link>}
         <SocialPanel {...(code ? { room: code } : {})} />

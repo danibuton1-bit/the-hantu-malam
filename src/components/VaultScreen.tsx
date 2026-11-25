@@ -4,7 +4,8 @@ import { X } from "lucide-react";
 import { useApp } from "./AppState";
 import { Stage3D } from "./Stage3D";
 import { CharImg, EmoteIcon } from "./Art";
-import { CHARACTERS, type CharId } from "@/lib/art";
+import { CHARACTERS, PRIZE_CHARS, type CharId } from "@/lib/art";
+import { useStats } from "@/lib/stats";
 import { saveKarakter } from "@/lib/account";
 import { EMOTES, emoteLabel } from "@/lib/emotes";
 import { equip, getSlots, setSlots, SLOT_COUNT } from "@/lib/emote-slots";
@@ -16,10 +17,13 @@ export function VaultScreen({ onClose }: { onClose: () => void }) {
   const [slot, setSlot] = useState(0);
   const [preview, setPreview] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
+  const stats = useStats(account);
   if (!account) return null;
+  const locked = (k: CharId) => PRIZE_CHARS.includes(k) && !stats.koleksi.includes(k);
 
   async function pickChar(k: CharId) {
     if (!account || k === account.karakter_pilihan) return;
+    if (locked(k)) { setMsg(`${CHARACTERS[k].nama} terkunci. Dapatkan di Putaran Pusaka.`); return; }
     try { await saveKarakter(account, k); setAccount({ ...account, karakter_pilihan: k }); setMsg("Kostum dipakai."); }
     catch { setMsg("Gagal menyimpan, coba lagi."); }
   }
@@ -44,8 +48,8 @@ export function VaultScreen({ onClose }: { onClose: () => void }) {
           <div className="grid grid-cols-2 gap-2">
             {(Object.keys(CHARACTERS) as CharId[]).map((k) => (
               <button key={k} onClick={() => void pickChar(k)} className={`flex flex-col items-center rounded-lg border p-2 ${account.karakter_pilihan === k ? "border-gold bg-gold/10" : "border-border"}`}>
-                <CharImg id={k} className="h-20" /><span className="mt-1 text-xs font-bold">{CHARACTERS[k].nama}</span>
-                {account.karakter_pilihan === k && <span className="text-[9px] text-gold">DIPAKAI</span>}
+                <CharImg id={k} className={`h-20 ${locked(k) ? "opacity-40 grayscale" : ""}`} /><span className="mt-1 text-xs font-bold">{CHARACTERS[k].nama}</span>
+                {account.karakter_pilihan === k ? <span className="text-[9px] text-gold">DIPAKAI</span> : locked(k) ? <span className="text-[9px] text-muted-foreground">TERKUNCI · Pusaka</span> : PRIZE_CHARS.includes(k) ? <span className="text-[9px] text-primary">PAKAI</span> : null}
               </button>
             ))}
           </div>

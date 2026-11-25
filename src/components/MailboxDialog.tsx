@@ -3,6 +3,8 @@ import { CheckCheck, Mail, MailOpen } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { useApp } from "./AppState";
+import { refreshStats } from "@/lib/stats";
 import {
   ANNOUNCEMENT_CATS,
   fetchAnnouncements,
@@ -16,6 +18,7 @@ import {
 
 /** Kotak pesan masuk ala Free Fire di bar atas lobby, menampilkan pengumuman resmi dari admin. */
 export function MailboxDialog() {
+  const { account } = useApp();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Announcement[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
@@ -25,12 +28,12 @@ export function MailboxDialog() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const list = await fetchAnnouncements();
-      setItems(list);
+      const list = await fetchAnnouncements(account);
+      setItems((old) => { if (old.length && list.some((x) => !old.some((o) => o.id === x.id))) refreshStats(); return list; });
       setSelectedId((prev) => (prev && list.some((x) => x.id === prev) ? prev : (list[0]?.id ?? null)));
     } catch { /* keep existing list on network hiccup */ }
     finally { setLoading(false); }
-  }, []);
+  }, [account]);
 
   useEffect(() => {
     setReadIds(getReadIds());
@@ -39,7 +42,8 @@ export function MailboxDialog() {
       .channel("mailbox-announcements")
       .on("postgres_changes", { event: "*", schema: "public", table: "system_announcements" }, () => { void load(); })
       .subscribe();
-    return () => { void supabase.removeChannel(ch); };
+    const iv = setInterval(() => void load(), 20000);
+    return () => { clearInterval(iv); void supabase.removeChannel(ch); };
   }, [load]);
 
   const selected = items.find((x) => x.id === selectedId) ?? items[0] ?? null;

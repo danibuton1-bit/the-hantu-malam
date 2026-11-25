@@ -11,6 +11,8 @@ import { levelFor, rankFor, XP_PER_LEVEL } from "@/lib/rank";
 import { getSlots } from "@/lib/emote-slots";
 import { emoteLabel } from "@/lib/emotes";
 import { FRAMES, setBingkai, useStats } from "@/lib/stats";
+import { PrimeBadge } from "./PrimeBadge";
+import { primeLabel } from "@/lib/prime";
 
 const TABS = ["Ikhtisar", "Rekam Jejak", "Koleksi", "Skor Nyali"] as const;
 
@@ -49,7 +51,7 @@ export function ProfileScreen({ onClose }: { onClose: () => void }) {
       </nav>
       <section className="relative min-w-0 flex-1">
         <div className="absolute left-3 top-2 font-horror text-2xl text-gold">PROFIL</div>
-        <Stage3D className="absolute inset-0 top-8" actors={[{ key: account.id, karakter: account.karakter_pilihan, nama: account.nama }]} selfKey={account.id} />
+        <Stage3D className="absolute inset-0 top-8" actors={[{ key: account.id, karakter: account.karakter_pilihan, nama: stats.prime >= 5 ? `V|${account.nama}` : account.nama }]} selfKey={account.id} />
         <div className="game-panel absolute bottom-2 left-2 max-w-[60%] rounded-lg p-2 text-[11px]">
           {tab === "Ikhtisar" && <><div>Karakter: <b>{CHARACTERS[account.karakter_pilihan].nama}</b></div><div>Bergabung: {formatTanggal(account.created_at.slice(0, 10))}</div></>}
           {tab === "Rekam Jejak" && <><div>Total match: {matches} · Menang: {wins}</div><div>Win rate: {matches ? Math.round((wins / matches) * 100) : 0}% · Koin: {koin}</div></>}
@@ -66,7 +68,8 @@ export function ProfileScreen({ onClose }: { onClose: () => void }) {
           <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0])} />
         </div>
         {msg && <p className="text-center text-[10px] text-muted-foreground">{msg}</p>}
-        <div className="text-center font-bold">{account.nama}</div>
+        <div className="flex items-center justify-center gap-1 font-bold">{account.nama}<PrimeBadge level={stats.prime} /></div>
+        <div className="text-center text-[10px] text-muted-foreground">Prime {primeLabel(stats.prime)} · {stats.diamond} diamond</div>
         <button onClick={() => { void navigator.clipboard?.writeText(account.kode_id); setMsg("ID disalin."); }} className="mx-auto flex items-center gap-1 text-xs text-muted-foreground">ID: <span className="font-mono tracking-widest text-foreground">{account.kode_id}</span><Copy className="size-3" /></button>
         <div className="rounded-md border p-2 text-center text-xs" style={{ borderColor: rank.color }}><div className="font-horror text-lg" style={{ color: rank.color }}>{rank.nama}</div><div className="text-muted-foreground">{rp} RP</div></div>
         <div className="text-xs">Level {lvl}<div className="mt-1 h-1.5 overflow-hidden rounded bg-muted"><div className="h-full bg-gold" style={{ width: `${((xp % XP_PER_LEVEL) / XP_PER_LEVEL) * 100}%` }} /></div></div>

@@ -8,6 +8,7 @@ import { useIsAdmin } from "@/lib/admin";
 import { SoundManager } from "@/components/SoundManager";
 import { MediaManager } from "@/components/MediaManager";
 import { AnnouncementManager } from "@/components/AnnouncementManager";
+import { TopupManager } from "@/components/TopupManager";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -63,6 +64,7 @@ function AdminPage() {
               </div>
             ))}
           </section>
+          {account && <TopupManager account={account} />}
           {account && <AnnouncementManager account={account} />}
         </div>
         <div className="space-y-6">

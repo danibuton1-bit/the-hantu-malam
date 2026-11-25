@@ -3,12 +3,15 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { CharId } from "./art";
 
-type Pal = { cover: number; top: number; pants: number; shoe: number; skirt?: number; hair?: number; pack?: number; torch: number; iris: string; girl: boolean };
+type Pal = { glasses?: boolean; longHair?: number; cover: number; top: number; pants: number; shoe: number; skirt?: number; hair?: number; pack?: number; torch: number; iris: string; girl: boolean };
 const PAL: Record<CharId, Pal> = {
   raka: { cover: 0x17171b, top: 0x1b1b20, pants: 0x1f1f24, shoe: 0x141416, hair: 0x7a4a2a, torch: 0x2a2a2e, iris: "#4a3426", girl: false },
   aisyah: { cover: 0xf6b6cf, top: 0xf4a9c6, pants: 0x141416, shoe: 0xf2a6c4, skirt: 0xe37fa7, torch: 0xe7b62c, iris: "#6b3a30", girl: true },
   qila: { cover: 0x111114, top: 0x2f9f95, pants: 0x18181c, shoe: 0x1a1a1e, torch: 0x2a2a2e, iris: "#4a3426", girl: true },
   nabila: { cover: 0xb9a2e3, top: 0xa58bd6, pants: 0x7d63b8, shoe: 0x6a51a3, pack: 0x151518, torch: 0x2a2a2e, iris: "#4a3426", girl: true },
+  alker: { cover: 0x241a14, top: 0x2f8a3e, pants: 0x1c1c20, shoe: 0xf4f4f2, pack: 0x3a3a40, torch: 0x2a2a2e, iris: "#3a2a1e", girl: false },
+  qilay: { cover: 0x9b9ca3, top: 0xc8262f, pants: 0x5f87b5, shoe: 0x151517, pack: 0x2a2a30, torch: 0x2a2a2e, iris: "#4a3226", girl: true, glasses: true },
+  safa: { cover: 0x141417, top: 0x18181c, pants: 0x141417, shoe: 0x0f0f11, pack: 0x222228, torch: 0xe7b62c, iris: "#3e2a20", girl: false, longHair: 0x0d0d10 },
 };
 const SKIN = 0xf6d5bd;
 
@@ -44,18 +47,26 @@ function faceTex(iris: string, girl: boolean, f: Face) {
   return (faceCache[key] = t);
 }
 
-function tagTex(name: string, color: string) {
+function tagTex(raw: string, color: string) {
+  const vip = raw.startsWith("V|"), name = (vip ? raw.slice(2) : raw).slice(0, 16);
   const c = document.createElement("canvas"); c.width = 256; c.height = 56;
   const g = c.getContext("2d")!;
   g.font = "bold 30px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-  const w = Math.min(250, g.measureText(name).width + 28);
-  g.fillStyle = "rgba(10,6,10,.72)"; g.beginPath(); g.roundRect((256 - w) / 2, 6, w, 44, 14); g.fill();
-  g.fillStyle = color; g.fillText(name, 128, 29);
+  const extra = vip ? 40 : 0;
+  const w = Math.min(250, g.measureText(name).width + 28 + extra);
+  const x0 = (256 - w) / 2;
+  g.fillStyle = "rgba(10,6,10,.72)"; g.beginPath(); g.roundRect(x0, 6, w, 44, 14); g.fill();
+  if (vip) {
+    g.fillStyle = "#f2c84a"; g.beginPath(); g.roundRect(x0 + 8, 12, 32, 32, 7); g.fill();
+    g.fillStyle = "#1a1206"; g.font = "900 26px sans-serif"; g.fillText("V", x0 + 24, 29);
+    g.font = "bold 30px sans-serif";
+  }
+  g.fillStyle = vip ? "#f2c84a" : color; g.fillText(name, 128 + extra / 2, 29);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
 export function nameTag(name: string, color = "#f4efe6") {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(name.slice(0, 16), color), transparent: true, depthWrite: false }));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(name, color), transparent: true, depthWrite: false }));
   s.scale.set(1.1, 0.24, 1); return s;
 }
 
@@ -120,6 +131,8 @@ export function buildAvatar(id: CharId, mat: (p: THREE.MeshStandardMaterialParam
   else { const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.27, 0.12, seg + 4), m(P.cover)); hood.position.y = 0.04; head.add(hood); }
   if (P.hair) { for (let i = 0; i < 5; i++) { const lock = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, seg), m(P.hair)); lock.position.set(-0.16 + i * 0.08, 0.46, -0.17); lock.rotation.set(-2.2, 0, (i - 2) * 0.25); head.add(lock); } }
   if (P.hair) { const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.262, seg + 4, seg / 2, Math.PI * 1.1, Math.PI * 0.8, 0, Math.PI * 0.32), m(P.hair)); fringe.position.y = 0.285; head.add(fringe); }
+  if (P.longHair) { const hair = box(0.46, 0.42, 0.12, P.longHair); hair.position.set(0, 0.06, 0.16); head.add(hair); }
+  if (P.glasses) for (const sx of [-1, 1]) { const g = new THREE.Mesh(new THREE.CircleGeometry(0.06, 14), new THREE.MeshBasicMaterial({ color: 0x0a0a0a })); g.position.set(sx * 0.085, 0.25, -0.268); g.rotation.y = Math.PI; head.add(g); }
   const faceMat = new THREE.MeshBasicMaterial({ map: faceTex(P.iris, P.girl, "open"), transparent: true });
   const face = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.27), faceMat);
   face.position.set(0, 0.24, -0.262); face.rotation.y = Math.PI; head.add(face);

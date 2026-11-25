@@ -5,7 +5,7 @@ import { useApp } from "./AppState";
 import { Button } from "./ui/button";
 import { FRAMES, prizeLabel, SPIN_COST, spinPusaka, useStats } from "@/lib/stats";
 
-const SEGMENTS = ["Bingkai Sesepuh", "80 Koin", "Bingkai Bayang", "150 XP", "Bingkai Lentera", "20 Koin", "Bingkai Darah", "Hadiah Kejutan"];
+const SEGMENTS = ["Alker", "80 Koin", "Qilay", "150 XP", "Safa", "20 Koin", "Bingkai Sesepuh", "Bingkai Darah"];
 
 export function PusakaScreen({ onClose }: { onClose: () => void }) {
   const { account } = useApp();
@@ -38,7 +38,7 @@ export function PusakaScreen({ onClose }: { onClose: () => void }) {
       </div>
       <Button size="lg" className="glow-blood" disabled={busy || stats.koin < SPIN_COST} onClick={() => void spin()}>PUTAR ({SPIN_COST} koin)</Button>
       {msg && <p className="text-sm text-gold">{msg}</p>}
-      <p className="max-w-xs text-center text-[10px] text-muted-foreground">Koin didapat dari setiap pertandingan. Bingkai yang sudah dimiliki diganti 60 koin. Pasang bingkai di Profil &gt; Koleksi. ({Object.keys(FRAMES).length} bingkai)</p>
+      <p className="max-w-xs text-center text-[10px] text-muted-foreground">Koin didapat dari setiap pertandingan. Hadiah utama: karakter Alker, Qilay & Safa. Hadiah yang sudah dimiliki diganti 60 koin. Pasang bingkai di Profil &gt; Koleksi. ({Object.keys(FRAMES).length} bingkai)</p>
       <button onClick={onClose} aria-label="Tutup" className="absolute right-2 top-2 flex size-9 items-center justify-center rounded-full border border-border bg-card"><X className="size-4" /></button>
     </div>
   );

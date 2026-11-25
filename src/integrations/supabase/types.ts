@@ -264,6 +264,7 @@ export type Database = {
           avatar: string | null
           bingkai: string | null
           created_at: string
+          diamond: number
           id: string
           karakter_pilihan: string
           kode_id: string
@@ -274,6 +275,7 @@ export type Database = {
           nama: string
           rp: number
           tanggal_lahir: string
+          total_topup: number
           username: string
           wins: number
           xp: number
@@ -282,6 +284,7 @@ export type Database = {
           avatar?: string | null
           bingkai?: string | null
           created_at?: string
+          diamond?: number
           id?: string
           karakter_pilihan?: string
           kode_id: string
@@ -292,6 +295,7 @@ export type Database = {
           nama: string
           rp?: number
           tanggal_lahir: string
+          total_topup?: number
           username: string
           wins?: number
           xp?: number
@@ -300,6 +304,7 @@ export type Database = {
           avatar?: string | null
           bingkai?: string | null
           created_at?: string
+          diamond?: number
           id?: string
           karakter_pilihan?: string
           kode_id?: string
@@ -310,6 +315,7 @@ export type Database = {
           nama?: string
           rp?: number
           tanggal_lahir?: string
+          total_topup?: number
           username?: string
           wins?: number
           xp?: number
@@ -355,6 +361,7 @@ export type Database = {
           category: string
           created_at: string
           id: string
+          recipient_id: string | null
           sender_nama: string
           title: string
         }
@@ -363,6 +370,7 @@ export type Database = {
           category?: string
           created_at?: string
           id?: string
+          recipient_id?: string | null
           sender_nama?: string
           title: string
         }
@@ -371,16 +379,96 @@ export type Database = {
           category?: string
           created_at?: string
           id?: string
+          recipient_id?: string | null
           sender_nama?: string
           title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "system_announcements_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      topup_requests: {
+        Row: {
+          amount: number
+          created_at: string
+          decided_at: string | null
+          id: string
+          proof: string
+          requester_id: string
+          status: string
+          target_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          proof: string
+          requester_id: string
+          status?: string
+          target_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          proof?: string
+          requester_id?: string
+          status?: string
+          target_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topup_requests_requester_id_fkey"
+            columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "topup_requests_target_id_fkey"
+            columns: ["target_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      admin_decide_topup: {
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_kode: string
+          p_request: string
+        }
+        Returns: undefined
+      }
+      admin_list_topups: {
+        Args: { p_id: string; p_kode: string }
+        Returns: {
+          amount: number
+          created_at: string
+          id: string
+          proof: string
+          requester_kode: string
+          requester_nama: string
+          status: string
+          target_kode: string
+          target_nama: string
+        }[]
+      }
       award_match: {
         Args: { p_id: string; p_kode: string; p_won: boolean }
         Returns: Json
@@ -391,6 +479,7 @@ export type Database = {
           avatar: string | null
           bingkai: string | null
           created_at: string
+          diamond: number
           id: string
           karakter_pilihan: string
           kode_id: string
@@ -401,6 +490,7 @@ export type Database = {
           nama: string
           rp: number
           tanggal_lahir: string
+          total_topup: number
           username: string
           wins: number
           xp: number
@@ -486,6 +576,7 @@ export type Database = {
           avatar: string | null
           bingkai: string | null
           created_at: string
+          diamond: number
           id: string
           karakter_pilihan: string
           kode_id: string
@@ -496,6 +587,7 @@ export type Database = {
           nama: string
           rp: number
           tanggal_lahir: string
+          total_topup: number
           username: string
           wins: number
           xp: number
@@ -512,6 +604,43 @@ export type Database = {
         Returns: Json
       }
       me_ok: { Args: { p_id: string; p_kode: string }; Returns: boolean }
+      my_mail: {
+        Args: { p_id: string; p_kode: string }
+        Returns: {
+          body: string
+          category: string
+          created_at: string
+          id: string
+          recipient_id: string | null
+          sender_nama: string
+          title: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "system_announcements"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      my_topups: {
+        Args: { p_id: string; p_kode: string }
+        Returns: {
+          amount: number
+          created_at: string
+          id: string
+          status: string
+          target_kode: string
+          target_nama: string
+        }[]
+      }
+      prime_level: { Args: { p_total: number }; Returns: number }
+      prime_of: {
+        Args: { p_ids: string[] }
+        Returns: {
+          id: string
+          prime: number
+        }[]
+      }
       publish_announcement: {
         Args: {
           p_body: string
@@ -525,6 +654,7 @@ export type Database = {
           category: string
           created_at: string
           id: string
+          recipient_id: string | null
           sender_nama: string
           title: string
         }
@@ -534,6 +664,16 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      request_topup: {
+        Args: {
+          p_amount: number
+          p_id: string
+          p_kode: string
+          p_proof: string
+          p_target_kode: string
+        }
+        Returns: string
       }
       reset_room_to_lobby: {
         Args: { p_code: string; p_id: string; p_kode: string }
@@ -570,6 +710,7 @@ export type Database = {
           avatar: string | null
           bingkai: string | null
           created_at: string
+          diamond: number
           id: string
           karakter_pilihan: string
           kode_id: string
@@ -580,6 +721,7 @@ export type Database = {
           nama: string
           rp: number
           tanggal_lahir: string
+          total_topup: number
           username: string
           wins: number
           xp: number

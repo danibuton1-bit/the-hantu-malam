@@ -78,7 +78,13 @@ export function formatMailDate(iso: string): string {
   return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-export async function fetchAnnouncements(): Promise<Announcement[]> {
+export async function fetchAnnouncements(me?: Pick<Profile, "id" | "kode_id"> | null): Promise<Announcement[]> {
+  const [pub, mine] = await Promise.all([fetchPublic(), me ? supabase.rpc("my_mail", { p_id: me.id, p_kode: me.kode_id }) : Promise.resolve({ data: [] })]);
+  const own = ((mine.data ?? []) as Announcement[]).map((r) => ({ ...r, category: normalizeCategory(r.category) }));
+  return [...own, ...pub].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 60);
+}
+
+async function fetchPublic(): Promise<Announcement[]> {
   const { data, error } = await supabase
     .from("system_announcements")
     .select("id,title,body,category,sender_nama,created_at")

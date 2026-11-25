@@ -1,5 +1,5 @@
 // All game art is generated as SVG strings: reused by React (inline, animated) and the 3D scene (as images).
-export type CharId = "raka" | "aisyah" | "qila" | "nabila";
+export type CharId = "raka" | "aisyah" | "qila" | "nabila" | "alker" | "qilay" | "safa";
 
 type Look = { nama: string; desc: string; top: string; topShade: string; torch: string };
 export const CHARACTERS: Record<CharId, Look> = {
@@ -7,8 +7,14 @@ export const CHARACTERS: Record<CharId, Look> = {
   aisyah: { nama: "AISYAH", desc: "Pemburu ceria berhijab pink dengan senter emas.", top: "#f4a9c6", topShade: "#e08aac", torch: "#e7b62c" },
   qila: { nama: "QILA", desc: "Pemburu tangguh berhijab hitam, baju belang hijau.", top: "#2f9f95", topShade: "#24827a", torch: "#2a2a2e" },
   nabila: { nama: "NABILA", desc: "Pemburu kalem berhijab dan jaket lavender.", top: "#b9a2e3", topShade: "#9c84cf", torch: "#2a2a2e" },
+  alker: { nama: "ALKER", desc: "Bos Muda berambut cepak, jersey hijau, sabuk taktis dan jimat.", top: "#2f8a3e", topShade: "#246e31", torch: "#2a2a2e" },
+  qilay: { nama: "QILAY", desc: "Hijab abu, kacamata hitam bulat, kaos merah Hantu Malam dan jeans.", top: "#c8262f", topShade: "#a11d25", torch: "#2a2a2e" },
+  safa: { nama: "SAFA", desc: "Hoodie hitam bertudung, rambut panjang bergelombang, sepatu bot tempur.", top: "#18181c", topShade: "#26262c", torch: "#e7b62c" },
 };
-export const CHAR_IDS = Object.keys(CHARACTERS) as CharId[];
+/** Characters every new account may pick; the rest are Putaran Pusaka prizes. */
+export const STARTER_IDS: CharId[] = ["raka", "aisyah", "qila", "nabila"];
+export const PRIZE_CHARS: CharId[] = ["alker", "qilay", "safa"];
+export const CHAR_IDS = STARTER_IDS;
 export const isChar = (v: unknown): v is CharId => typeof v === "string" && v in CHARACTERS;
 /** Old saves used "zahra" for the black-hijab hunter, now called Qila. */
 export const normalizeChar = (v: unknown): CharId | null => (v === "zahra" ? "qila" : isChar(v) ? v : null);
@@ -161,7 +167,70 @@ ${face({ iris: "#8a6234", girl: true, mood: "senyum" })}
 <path d="M28 50 Q28 25 50 25 Q72 25 72 50 Q68 33 50 31 Q32 33 28 50Z" fill="#c4adec" stroke="#9c84cf" stroke-width=".6"/>
 <path d="M36 21 q14 -6 28 0" stroke="#ddd0f6" stroke-width="2" fill="none" stroke-linecap="round"/>`;
 }
-const BODIES: Record<CharId, () => string> = { raka, aisyah, qila, nabila };
+
+function alker() {
+  return `
+<path d="M70 76 q12 2 12 14 l0 14 q-4 3 -10 0z" fill="#3a3a40" stroke="${INK}" stroke-width=".8"/>
+<rect x="74" y="84" width="8" height="12" rx="2" fill="#f4f1ea" stroke="#9a9488" stroke-width=".6"/><circle cx="78" cy="84" r="2" fill="#d8d3c6"/>
+${legs("#1c1c20", "#0f0f12", "#f4f4f2", "#cfcfcf", false)}
+<path d="M33 112 h6 v8 h-6z M61 112 h6 v8 h-6z" fill="#141416" stroke="#000" stroke-width=".5"/>
+<path d="M29 72 Q50 66 71 72 L72 102 L28 102Z" fill="#2f8a3e" stroke="${INK}" stroke-width=".8"/>
+<path d="M44 70 L50 78 L56 70" fill="#1e5e29" stroke="#f2f2f2" stroke-width="1"/>
+<path d="M29 80 h42" stroke="#e9e9e9" stroke-width="1.2" opacity=".8"/>
+<text x="50" y="88" font-size="4" text-anchor="middle" fill="#f6f6f6" font-family="sans-serif" font-weight="bold">ROTARY</text>
+<text x="50" y="93" font-size="3.4" text-anchor="middle" fill="#ffd34a" font-family="sans-serif" font-weight="bold">BOS MUDA</text>
+${badge(38, 79)}
+<rect x="28" y="100" width="44" height="4" fill="#2a2a2e"/><rect x="46" y="100.4" width="8" height="3.2" fill="#b9b9c0"/>
+<rect x="30" y="102" width="5" height="9" rx="1" fill="#2a2a2e" stroke="#000" stroke-width=".5"/>
+<rect x="63" y="103" width="6" height="11" fill="#f1e6b8" stroke="#a4884a" stroke-width=".5"/><path d="M64 106 h4 M64 108 h4 M66 109 v4" stroke="#b3261e" stroke-width=".6"/>
+${torchArm({ sleeve: "#2f8a3e", sleeveSh: "#f2f2f2", glove: true, torch: "#2a2a2e" })}
+${freeArm({ sleeve: "#2f8a3e", sleeveSh: "#f2f2f2", glove: true })}
+<rect x="44" y="64" width="12" height="8" fill="${SKIN}"/>
+${face({ iris: "#3a2a1e", girl: false, mood: "serius" })}
+<path d="M28 46 Q26 26 50 25 Q74 26 72 46 Q70 34 50 33 Q30 34 28 46Z" fill="#241a14" stroke="#120c08" stroke-width=".7"/>
+<path d="M32 36 q18 -8 36 0" stroke="#3b2c22" stroke-width="1" fill="none" stroke-dasharray="1 1.5"/>
+<ellipse cx="28.5" cy="52" rx="2.6" ry="4" fill="${SKIN}" stroke="${SKIN_SH}" stroke-width=".6"/><ellipse cx="71.5" cy="52" rx="2.6" ry="4" fill="${SKIN}" stroke="${SKIN_SH}" stroke-width=".6"/>`;
+}
+function qilay() {
+  return `
+<path d="M70 76 q11 2 11 13 l0 14 q-4 2 -9 0z" fill="#2a2a30" stroke="${INK}" stroke-width=".8"/>
+<rect x="74" y="84" width="8" height="12" rx="2" fill="#f4f1ea" stroke="#9a9488" stroke-width=".6"/>
+${legs("#5f87b5", "#486d96", "#151517", "#2c2c30", false)}
+<path d="M34 125 h14 M52 125 h14" stroke="#8fb0d6" stroke-width="2.4"/>
+<path d="M29 72 Q50 66 71 72 L72 103 L28 103Z" fill="#c8262f" stroke="${INK}" stroke-width=".8"/>
+<circle cx="50" cy="86" r="6" fill="#1a1416" stroke="#e8b730" stroke-width="1"/><path d="M48 82.5 a3.6 3.6 0 1 0 4 6 a3 3 0 1 1 -4 -6z" fill="#e8b730"/>
+<path d="M60 80 q0 -4 3 -4 q3 0 3 4 l-1 -.8 l-1 .8 l-1 -.8 l-1 .8z" fill="#7fb6e6"/>
+<path d="M36 81 a2 2 0 0 1 3 -1 a2 2 0 0 1 3 1 q0 2 -3 4 q-3 -2 -3 -4z" fill="#ff7ea8"/>
+<rect x="28" y="101" width="44" height="3" fill="#2a1a1c"/>
+${torchArm({ sleeve: "#c8262f", sleeveSh: "#a11d25", torch: "#2a2a2e" })}
+${freeArm({ sleeve: "#c8262f", sleeveSh: "#a11d25" })}
+<path d="M21 54 Q19 15 50 15 Q81 15 79 54 Q84 72 74 80 Q50 88 26 80 Q16 72 21 54Z" fill="#9b9ca3" stroke="${INK}" stroke-width="1"/>
+<path d="M26 78 Q50 88 74 78 L72 72 Q50 82 28 72Z" fill="#83848b"/>
+${face({ iris: "#4a3226", girl: true, mood: "senyum" })}
+<g><circle cx="41" cy="51" r="7.4" fill="#111" stroke="#000" stroke-width="1"/><circle cx="59" cy="51" r="7.4" fill="#111" stroke="#000" stroke-width="1"/><path d="M48.4 50 h3.2" stroke="#000" stroke-width="1.6"/><path d="M37 48 q2 -2 4 -1 M55 48 q2 -2 4 -1" stroke="#fff" stroke-width="1" opacity=".5" fill="none"/></g>
+<path d="M28 50 Q28 25 50 25 Q72 25 72 50 Q68 33 50 31 Q32 33 28 50Z" fill="#9b9ca3" stroke="#77787f" stroke-width=".6"/>
+<path d="M36 21 q14 -6 28 0" stroke="#b8b9bf" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+}
+function safa() {
+  return `
+<path d="M24 56 Q14 84 20 112 Q26 108 30 110 L30 70Z M76 56 Q86 84 80 112 Q74 108 70 110 L70 70Z" fill="#0c0c0e" stroke="${INK}" stroke-width=".8"/>
+<path d="M70 76 q12 2 12 14 l0 14 q-4 3 -10 0z" fill="#222228" stroke="${INK}" stroke-width=".8"/>
+${legs("#141417", "#08080a", "#0f0f11", "#303034", true)}
+<path d="M29 72 Q50 66 71 72 L72 104 L28 104Z" fill="#18181c" stroke="${INK}" stroke-width=".8"/>
+<path d="M50 70 V104" stroke="#2c2c33" stroke-width="1"/><path d="M38 90 h24 l-2 10 h-20z" fill="#202026" stroke="#0a0a0c" stroke-width=".7"/>
+${badge(40, 81)}
+<path d="M58 82 q0 -5 3.5 -5 q3.5 0 3.5 5 l-1 -.8 l-1 .8 l-1 -.8 l-1 .8z" fill="#5fd1c4"/>
+<rect x="28" y="101" width="44" height="4" fill="#0a0a0c"/>
+${torchArm({ sleeve: "#18181c", sleeveSh: "#0a0a0c", glove: true, torch: "#e7b62c", gold: true })}
+${freeArm({ sleeve: "#18181c", sleeveSh: "#0a0a0c", glove: true })}
+<path d="M17 54 Q14 12 50 10 Q86 12 83 54 Q84 70 71 74 L29 74 Q16 70 17 54Z" fill="#141417" stroke="${INK}" stroke-width="1"/>
+<path d="M24 56 Q22 22 50 20 Q78 22 76 56 Q72 70 50 70 Q28 70 24 56Z" fill="#070708"/>
+${face({ iris: "#3e2a20", girl: true, mood: "senyum" })}
+<path d="M26 60 Q22 30 50 27 Q78 30 74 60 Q72 44 66 40 Q60 46 50 42 Q40 46 34 40 Q28 44 26 60Z" fill="#0d0d10" stroke="#000" stroke-width=".6"/>
+<path d="M27 60 q-2 8 2 14 M73 60 q2 8 -2 14" stroke="#0d0d10" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M40 30 q8 -3 16 0" stroke="#2a2a32" stroke-width="1.2" fill="none"/>`;
+}
+const BODIES: Record<CharId, () => string> = { raka, aisyah, qila, nabila, alker, qilay, safa };
 
 export function characterSvg(id: CharId): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 0 112 142"><ellipse cx="50" cy="138" rx="26" ry="3.5" fill="#000" opacity=".35"/><g class="hm-body" style="transform-origin:50px 138px">${BODIES[id]()}</g></svg>`;

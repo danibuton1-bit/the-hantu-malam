@@ -1,3 +1,4 @@
+import { vipName } from "@/lib/prime";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Clapperboard, Crosshair, Eye, EyeOff, Film, Orbit, RotateCcw, RotateCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -67,7 +68,7 @@ export function DroneView({ code, onExit }: { code: string; onExit: () => void }
     const sc = createScene(canvasRef.current!, { me: "raka", amGhost: false, imgs, drone: true, map });
     nvRef.current = (on) => sc.setNightVision(on); sc.setNightVision(nv);
     const live: Record<string, L> = {};
-    players.forEach((p) => { sc.ensurePlayer(p.id, p.role === "ghost" ? "ghost" : p.karakter, p.role !== "ghost", p.nama); live[p.id] = { x: GHOST_SPAWN.x, y: GHOST_SPAWN.y, tx: GHOST_SPAWN.x, ty: GHOST_SPAWN.y, yaw: 0, moving: false, alive: true, emote: null, emoteUntil: 0 }; });
+    players.forEach((p) => { sc.ensurePlayer(p.id, p.role === "ghost" ? "ghost" : p.karakter, p.role !== "ghost", vipName(p.id, p.nama)); live[p.id] = { x: GHOST_SPAWN.x, y: GHOST_SPAWN.y, tx: GHOST_SPAWN.x, ty: GHOST_SPAWN.y, yaw: 0, moving: false, alive: true, emote: null, emoteUntil: 0 }; });
     sc.resize(); const onResize = () => sc.resize(); window.addEventListener("resize", onResize);
     let keyMask = 0, batMask = 0;
     const ch = supabase.channel(`game-${code}`, { config: { broadcast: { self: false } } });
