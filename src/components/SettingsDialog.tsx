@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Lock, LockOpen, Settings } from "lucide-react";
+import { Lock, LockOpen, LogOut, Settings } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import { useApp } from "./AppState";
 import { PasswordInput } from "./PasswordInput";
 import { Button } from "./ui/button";
@@ -11,7 +12,9 @@ import { FullscreenButton } from "./FullscreenButton";
 
 /** Pengaturan pemain: kunci akun dengan password supaya ID Card saja tidak cukup untuk login. */
 export function SettingsDialog() {
-  const { account } = useApp();
+  const { account, logout } = useApp();
+  const nav = useNavigate();
+  const [askOut, setAskOut] = useState(false);
   const [open, setOpen] = useState(false);
   const [locked, setLocked] = useState<boolean | null>(null);
   const [oldP, setOldP] = useState(""); const [p1, setP1] = useState(""); const [p2, setP2] = useState("");
@@ -46,7 +49,7 @@ export function SettingsDialog() {
       <DialogTrigger asChild>
         <button aria-label="Pengaturan" className="flex size-9 items-center justify-center rounded-lg border border-border bg-card/80"><Settings className="size-4" /></button>
       </DialogTrigger>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto">
         <DialogHeader><DialogTitle className="font-horror text-2xl">PENGATURAN</DialogTitle></DialogHeader>
         <section className="space-y-2">
           <div className="font-bold">Grafis</div>
@@ -71,6 +74,12 @@ export function SettingsDialog() {
           {ok && <p className="text-sm text-primary">{ok}</p>}
           <Button className="w-full" disabled={busy || locked === null || (locked && !oldP)} onClick={() => void save(false)}>{locked ? "GANTI PASSWORD" : "KUNCI AKUN"}</Button>
           {locked && <Button variant="ghost" className="w-full" disabled={busy || !oldP} onClick={() => void save(true)}>Matikan kunci akun</Button>}
+        </section>
+        <section className="border-t border-border pt-3">
+          {!askOut ? <Button variant="destructive" className="w-full" onClick={() => setAskOut(true)}><LogOut /> Keluar Akun</Button> : (
+            <div className="space-y-2 text-center"><p className="text-sm">Apakah Anda yakin ingin keluar dari akun ini?</p>
+              <div className="grid grid-cols-2 gap-2"><Button variant="secondary" onClick={() => setAskOut(false)}>Batal</Button><Button variant="destructive" onClick={() => { logout(); setOpen(false); void nav({ to: "/" }); }}>Ya, Keluar</Button></div></div>
+          )}
         </section>
       </DialogContent>
     </Dialog>

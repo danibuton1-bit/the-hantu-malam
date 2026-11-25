@@ -14,6 +14,7 @@ import { MicButton } from "./MicButton";
 import { toContent } from "@/lib/orient";
 import { PAIR_EMOTES, emoteLabel } from "@/lib/emotes";
 import { MuteButton } from "./MuteButton";
+import { ExitMatchButton } from "./ExitMatchButton";
 import { Button } from "./ui/button";
 import { SurvivalRadio } from "./SurvivalRadio";
 
@@ -476,6 +477,7 @@ export function Game({ code, me, kode = "", players, startedAt, isHost, onBackTo
         </div>
         <MicButton code={code} me={me} className="pointer-events-auto" />
         <MuteButton className="pointer-events-auto" />
+        <ExitMatchButton onExit={onLeave} className="pointer-events-auto" />
         <SurvivalRadio ctx={() => ({ role: amGhost ? "ghost" : "hunter", map: MAPS.find((m) => m.id === MAP_ID)?.nama ?? "Rumah Tua", keys: hud.keys, floor: MAP_ID === "hotel" && /Lt\.2/.test(hud.room) ? 2 : 1, battery: hud.battery, room: hud.room })} />
       </div>
       <div className="absolute left-1/2 top-12 -translate-x-1/2 text-xs text-muted-foreground">{amGhost ? "HANTU ASAP" : "PEMBURU"} - {hud.room}</div>

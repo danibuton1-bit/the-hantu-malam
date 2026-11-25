@@ -261,6 +261,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar: string | null
           created_at: string
           id: string
           karakter_pilihan: string
@@ -270,6 +271,7 @@ export type Database = {
           username: string
         }
         Insert: {
+          avatar?: string | null
           created_at?: string
           id?: string
           karakter_pilihan?: string
@@ -279,6 +281,7 @@ export type Database = {
           username: string
         }
         Update: {
+          avatar?: string | null
           created_at?: string
           id?: string
           karakter_pilihan?: string
@@ -357,6 +360,7 @@ export type Database = {
       create_profile: {
         Args: { p_karakter: string; p_nama: string; p_tanggal: string }
         Returns: {
+          avatar: string | null
           created_at: string
           id: string
           karakter_pilihan: string
@@ -442,6 +446,7 @@ export type Database = {
       login_id_card: {
         Args: { p_kode: string; p_nama: string }
         Returns: {
+          avatar: string | null
           created_at: string
           id: string
           karakter_pilihan: string
@@ -506,9 +511,14 @@ export type Database = {
         Args: { p_id: string; p_kode: string; p_target_kode: string }
         Returns: string
       }
+      set_avatar: {
+        Args: { p_data: string; p_id: string; p_kode: string }
+        Returns: boolean
+      }
       set_karakter: {
         Args: { p_id: string; p_karakter: string; p_kode: string }
         Returns: {
+          avatar: string | null
           created_at: string
           id: string
           karakter_pilihan: string

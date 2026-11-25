@@ -43,6 +43,13 @@
       "when": 1795612039983,
       "tag": "0005_noop_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795621296166,
+      "tag": "0006_six_digit_id_and_avatar",
+      "breakpoints": true
     }
   ]
 }

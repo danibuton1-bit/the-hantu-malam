@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Crosshair, Lock, LogOut, Package, Unlock, X } from "lucide-react";
+import { Crosshair, Lock, Package, Unlock, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { audio } from "@/lib/audio";
 import { applyMap, BOT_PATROL, circleHitsRect, DOORS, move, setDoorOpen, WALLS } from "@/lib/game";
@@ -12,6 +12,7 @@ import { BOT_MATE_PREFIX, squadBots, type GamePlayer } from "./Game";
 import { Joystick } from "./Joystick";
 import { MicButton } from "./MicButton";
 import { MuteButton } from "./MuteButton";
+import { ExitMatchButton } from "./ExitMatchButton";
 import { Button } from "./ui/button";
 
 type Live = { x: number; y: number; tx: number; ty: number; yaw: number; pitch: number; moving: boolean; disguise: PropKind | null; crouch: boolean; dead: boolean; locked: boolean };
@@ -252,7 +253,7 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
         </div>
         <MicButton code={code} me={me} className="pointer-events-auto" />
         <MuteButton className="pointer-events-auto" />
-        <button onClick={isHost ? onBackToLobby : onLeave} aria-label="Keluar" className="flex size-9 items-center justify-center rounded-full border border-border bg-card/80"><LogOut className="size-4" /></button>
+        <ExitMatchButton onExit={onLeave} className="pointer-events-auto" />
       </div>
       {iHunt && !iDead ? <Crosshair className="pointer-events-none absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 text-foreground/70" /> : <div className="pointer-events-none absolute left-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/60" />}
       {toast && <div className="absolute left-1/2 top-24 -translate-x-1/2 rounded-lg border border-gold bg-card/90 px-4 py-2 text-center text-sm font-bold text-gold">{toast}</div>}

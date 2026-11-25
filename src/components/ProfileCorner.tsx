@@ -1,29 +1,25 @@
-import { useNavigate } from "@tanstack/react-router";
-import { LogOut } from "lucide-react";
+import { useState } from "react";
 import { useApp } from "./AppState";
-import { IdCardView } from "./IdCardView";
-import { Button } from "./ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
+import { PlayerAvatar, ProfileScreen } from "./ProfileScreen";
+import { levelFor, rankFor } from "@/lib/rank";
 
+/** Lobby corner: photo + name + level. Tap opens the fullscreen profile. */
 export function ProfileCorner() {
-  const { account, logout } = useApp();
-  const nav = useNavigate();
+  const { account } = useApp();
+  const [open, setOpen] = useState(false);
   if (!account) return null;
+  const rank = rankFor(0);
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-border bg-card/80 p-1.5">
-      <div className="w-20 shrink-0"><IdCardView profile={account} compact /></div>
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-bold">{account.nama}</div>
-        <div className="truncate text-xs text-muted-foreground">{account.username}</div>
-        <Dialog>
-          <DialogTrigger asChild><button className="text-xs text-primary underline">Lihat ID Card Saya</button></DialogTrigger>
-          <DialogContent className="max-w-lg">
-            <DialogHeader><DialogTitle className="font-horror text-2xl">ID CARD SAYA</DialogTitle></DialogHeader>
-            <IdCardView profile={account} />
-            <Button variant="ghost" onClick={() => { logout(); void nav({ to: "/" }); }}><LogOut /> Logout</Button>
-          </DialogContent>
-        </Dialog>
-      </div>
-    </div>
+    <>
+      <button onClick={() => setOpen(true)} className="flex w-full items-center gap-2 rounded-lg border border-border bg-card/80 p-1.5 text-left" aria-label="Buka profil">
+        <PlayerAvatar src={account.avatar} nama={account.nama} className="size-11 shrink-0 border-2" />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-bold">{account.nama}</div>
+          <div className="truncate text-[10px]" style={{ color: rank.color }}>{rank.nama}</div>
+          <div className="text-[10px] text-muted-foreground">Lv. {levelFor(0)} · ID {account.kode_id}</div>
+        </div>
+      </button>
+      {open && <ProfileScreen onClose={() => setOpen(false)} />}
+    </>
   );
 }

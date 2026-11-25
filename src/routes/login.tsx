@@ -5,7 +5,7 @@ import { useApp } from "@/components/AppState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { loginIdCard, parseQr } from "@/lib/account";
+import { isKodeId, loginIdCard, parseQr } from "@/lib/account";
 import { decodeQrFromFile } from "@/lib/idcard";
 import { PasswordInput } from "@/components/PasswordInput";
 
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/login")({
 function Login() {
   const { setAccount } = useApp();
   const nav = useNavigate();
-  const [kode, setKode] = useState("HM-");
+  const [kode, setKode] = useState("");
   const [nama, setNama] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -69,12 +69,12 @@ function Login() {
       <form className="flex flex-col gap-2 w-[45%] max-w-sm" onSubmit={(e) => { e.preventDefault(); void enter(kode, nama); }}>
         <div className="text-xs text-muted-foreground">atau ketik manual</div>
         <div className="grid grid-cols-2 gap-2">
-          <div><Label htmlFor="kode" className="text-xs">Kode ID</Label><Input id="kode" value={kode} onChange={(e) => setKode(e.target.value.toUpperCase())} placeholder="HM-1234" className="h-10 tracking-widest" /></div>
+          <div><Label htmlFor="kode" className="text-xs">Kode ID</Label><Input id="kode" value={kode} onChange={(e) => setKode(e.target.value.toUpperCase())} placeholder="742109" className="h-10 tracking-widest" /></div>
           <div><Label htmlFor="nm" className="text-xs">Nama</Label><Input id="nm" value={nama} onChange={(e) => setNama(e.target.value)} placeholder="Nama di ID Card" className="h-10" /></div>
         </div>
         {needPass && <div><Label htmlFor="pw" className="text-xs">Password Akun</Label><PasswordInput id="pw" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="Password" className="h-10" autoFocus /></div>}
         {err && <p className="text-xs text-destructive">{err}</p>}
-        <Button type="submit" size="lg" className="h-12 w-full glow-blood" disabled={busy || !/^HM-\d{4}$/.test(kode) || !nama.trim() || (needPass && !pass)}>{busy ? "Mengecek..." : "MASUK"}</Button>
+        <Button type="submit" size="lg" className="h-12 w-full glow-blood" disabled={busy || !isKodeId(kode) || !nama.trim() || (needPass && !pass)}>{busy ? "Mengecek..." : "MASUK"}</Button>
       </form>
     </main>
   );

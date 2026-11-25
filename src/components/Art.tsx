@@ -27,15 +27,16 @@ export function Logo({ className }: { className?: string }) {
 }
 
 /** Free Fire-style radial emote wheel. */
-export function EmoteWheel({ open, onPick, onClose, size = 240 }: { open: boolean; onPick: (id: string) => void; onClose: () => void; size?: number }) {
+export function EmoteWheel({ open, onPick, onClose, size = 240, ids }: { open: boolean; onPick: (id: string) => void; onClose: () => void; size?: number; ids?: string[] }) {
   if (!open) return null;
+  const list = ids ? ids.map((id) => EMOTES.find((e) => e.id === id)).filter((e): e is (typeof EMOTES)[number] => !!e) : EMOTES;
   const r = size / 2 - 34;
   return (
     <div className="fixed inset-0 z-[55] flex items-center justify-center bg-void/40" onClick={onClose}>
       <div className="hm-wheel relative rounded-full border-2 border-gold/70 bg-card/85 shadow-2xl" style={{ width: size, height: size }} onClick={(e) => e.stopPropagation()}>
         <div className="absolute inset-[30%] flex items-center justify-center rounded-full border border-border bg-void/80 text-center text-[10px] font-bold text-gold">EMOTE</div>
-        {EMOTES.map((e, i) => {
-          const a = (i / EMOTES.length) * Math.PI * 2 - Math.PI / 2;
+        {list.map((e, i) => {
+          const a = (i / list.length) * Math.PI * 2 - Math.PI / 2;
           return (
             <button key={e.id} onClick={(ev) => { ev.stopPropagation(); ev.preventDefault(); onClose(); onPick(e.id); }}
               className="absolute flex size-14 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full bg-muted text-foreground transition-transform hover:scale-110 hover:bg-primary/40 active:scale-95"
