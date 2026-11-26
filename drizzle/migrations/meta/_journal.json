@@ -64,6 +64,13 @@
       "when": 1795623768847,
       "tag": "0008_diamond_prime_topup_and_new_characters",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795663887153,
+      "tag": "0009_royale_diamond_tokens",
+      "breakpoints": true
     }
   ]
 }

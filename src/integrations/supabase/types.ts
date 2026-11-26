@@ -273,6 +273,7 @@ export type Database = {
           last_award_at: string | null
           matches: number
           nama: string
+          royale_tokens: Json
           rp: number
           tanggal_lahir: string
           total_topup: number
@@ -293,6 +294,7 @@ export type Database = {
           last_award_at?: string | null
           matches?: number
           nama: string
+          royale_tokens?: Json
           rp?: number
           tanggal_lahir: string
           total_topup?: number
@@ -313,6 +315,7 @@ export type Database = {
           last_award_at?: string | null
           matches?: number
           nama?: string
+          royale_tokens?: Json
           rp?: number
           tanggal_lahir?: string
           total_topup?: number
@@ -488,6 +491,7 @@ export type Database = {
           last_award_at: string | null
           matches: number
           nama: string
+          royale_tokens: Json
           rp: number
           tanggal_lahir: string
           total_topup: number
@@ -520,6 +524,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      get_my_royale: { Args: { p_id: string; p_kode: string }; Returns: Json }
       get_my_stats: { Args: { p_id: string; p_kode: string }; Returns: Json }
       has_password: { Args: { p_id: string; p_kode: string }; Returns: boolean }
       is_admin: { Args: { p_id: string; p_kode: string }; Returns: boolean }
@@ -585,6 +590,7 @@ export type Database = {
           last_award_at: string | null
           matches: number
           nama: string
+          royale_tokens: Json
           rp: number
           tanggal_lahir: string
           total_topup: number
@@ -665,6 +671,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      redeem_royale: {
+        Args: {
+          p_banner: string
+          p_id: string
+          p_kode: string
+          p_reward: string
+        }
+        Returns: Json
+      }
       request_topup: {
         Args: {
           p_amount: number
@@ -719,6 +734,7 @@ export type Database = {
           last_award_at: string | null
           matches: number
           nama: string
+          royale_tokens: Json
           rp: number
           tanggal_lahir: string
           total_topup: number
@@ -742,6 +758,15 @@ export type Database = {
         Returns: undefined
       }
       spin_pusaka: { Args: { p_id: string; p_kode: string }; Returns: Json }
+      spin_royale: {
+        Args: {
+          p_banner: string
+          p_count: number
+          p_id: string
+          p_kode: string
+        }
+        Returns: Json
+      }
       start_room_match: {
         Args: {
           p_code: string

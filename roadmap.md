@@ -1,4 +1,7 @@
 # Roadmap
+- [ ] Activate Aplay admin and gold profile
+- [ ] Three diamond character banners, separate tokens and redemption; coin frame spin
+- [ ] Original spin audio and grand-prize celebration; verify rewards and balances
 - [x] New characters (Raka, Aisyah, Qila, Nabila), blinking eyes, idle motion
 - [x] Emblem logo
 - [x] World chat (24h), private chat, in-game chat

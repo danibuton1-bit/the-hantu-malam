@@ -211,3 +211,30 @@ html, body { overflow: hidden; overscroll-behavior: none; height: 100%; }
 @keyframes hm-wheel-in { from { transform: scale(.4) rotate(-40deg); opacity: 0; } }
 @keyframes hm-scare { 0% { transform: scale(.3); opacity: 0; } 15% { transform: scale(1.15); opacity: 1; } 30% { transform: scale(1) translateX(-8px); } 40% { transform: translateX(8px); } 80% { opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
 .hm-scare { animation: hm-scare 1.3s ease-out forwards; }
+
+/* Pusaka: unframed ritual stage, fixed hexagonal prize tracks. */
+:root { --royale-glow: 0 0 22px color-mix(in oklab, var(--gold) 45%, transparent); --royale-backdrop: color-mix(in oklab, var(--void) 94%, transparent); --royale-rays: repeating-conic-gradient(from 0deg, color-mix(in oklab, var(--gold) 16%, transparent) 0deg 10deg, transparent 10deg 28deg); }
+.royale-screen { background: radial-gradient(ellipse at 50% 40%, color-mix(in oklab, var(--blood) 15%, var(--void)), var(--void)); letter-spacing: 0; }
+.royale-screen .font-horror { letter-spacing: 0; }
+.royale-layout { display: grid; grid-template-columns: 156px minmax(0, 1fr) 200px; }
+.royale-tabs { display: flex; flex-direction: column; gap: 7px; overflow-y: auto; }
+.royale-tab { height: 72px; justify-content: start; white-space: normal; padding: 5px; border: 1px solid var(--border); border-radius: 4px; }
+.royale-tab-selected { border-color: var(--gold); background: color-mix(in oklab, var(--gold) 12%, var(--card)); color: var(--gold); }
+.royale-ring { position: relative; width: min(100%, 420px); flex: 1; min-height: 185px; max-height: 420px; }
+.royale-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 52%; height: 65%; display: flex; align-items: center; justify-content: center; }
+.royale-center::before { content: ''; position: absolute; inset: 8%; border: 1px solid var(--gold); clip-path: polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); background: color-mix(in oklab,var(--gold) 8%,transparent); }
+.royale-center-label { position: absolute; bottom: 0; text-align: center; color: var(--gold); font-size: 10px; font-weight: bold; pointer-events: none; }
+.royale-node { position: absolute; width: 66px; height: 64px; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 6px; font-size: 10px; background: var(--card); color: var(--foreground); clip-path: polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); transition: background .08s; }
+.node-0 { left: 50%; top: 11%; }.node-1 { left: 84%; top: 27%; }.node-2 { left: 84%; top: 72%; }.node-3 { left: 50%; top: 91%; }.node-4 { left: 16%; top: 72%; }.node-5 { left: 16%; top: 27%; }
+.royale-active { background: var(--gold); color: var(--void); box-shadow: var(--royale-glow); }
+.royale-active svg { color: var(--void); }
+.royale-center.royale-active { background: color-mix(in oklab,var(--gold) 18%,transparent); }
+.royale-progress { height: 5px; accent-color: var(--gold); }
+.royale-overlay { position: absolute; inset: 0; z-index: 20; background: var(--royale-backdrop); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.royale-modal { position: relative; display: flex; flex-direction: column; gap: 14px; width: min(420px,90%); padding: 24px; background: var(--card); border: 1px solid var(--gold); border-radius: 6px; max-height: 95%; overflow: auto; }
+.royale-rays { position: absolute; width: 140vmax; aspect-ratio: 1; background: var(--royale-rays); animation: royale-rays 30s linear infinite; pointer-events: none; }
+@keyframes royale-rays { to { transform: rotate(360deg); } }
+.admin-gold { border-color: var(--gold); box-shadow: var(--royale-glow); }
+@media (max-height: 450px) { .royale-details { gap: 6px; overflow-y: auto; }.royale-details > .hm-char { height: 65px; }.royale-tab { height: 62px; }.royale-ring { max-height: 260px; }.royale-node { height: 52px; width: 56px; font-size: 9px; } }
+@media (max-width: 740px) { .royale-layout { grid-template-columns: 118px minmax(0,1fr) 150px; }.royale-tab { font-size: 10px; }.royale-details { padding: 8px; }.royale-node { width: 54px; height: 50px; }.royale-main .btn-game { min-width: 95px; padding-inline: 9px; } }
+@media (prefers-reduced-motion: reduce) { .royale-rays { animation: none; } }

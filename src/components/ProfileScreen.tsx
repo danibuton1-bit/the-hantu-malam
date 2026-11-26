@@ -1,6 +1,6 @@
 // Fullscreen player profile: left tabs, center 3D showcase (drag to spin), right player card with photo upload, 6-digit ID, rank and a small ID-card download.
 import { useEffect, useRef, useState } from "react";
-import { Camera, Copy, Download, X } from "lucide-react";
+import { Camera, Copy, Crown, Download, X } from "lucide-react";
 import { useApp } from "./AppState";
 import { Stage3D } from "./Stage3D";
 import { renderIdCard } from "@/lib/idcard";
@@ -57,18 +57,19 @@ export function ProfileScreen({ onClose }: { onClose: () => void }) {
           {tab === "Rekam Jejak" && <><div>Total match: {matches} · Menang: {wins}</div><div>Win rate: {matches ? Math.round((wins / matches) * 100) : 0}% · Koin: {koin}</div></>}
           {tab === "Koleksi" && <><div>Kostum: <b>{CHARACTERS[account.karakter_pilihan].nama}</b></div><div>Roda emote: {getSlots().map(emoteLabel).join(", ")}</div>
             <div className="mt-1 flex flex-wrap gap-1">{koleksi.length === 0 ? <span className="text-muted-foreground">Bingkai: belum punya (dapatkan di Putaran Pusaka)</span> : koleksi.filter((k) => FRAMES[k]).map((k) => (
-              <button key={k} onClick={() => void setBingkai(account, bingkai === k ? null : k)} className="rounded border px-1.5 py-0.5" style={{ borderColor: FRAMES[k]!.color, color: FRAMES[k]!.color }}>{FRAMES[k]!.nama}{bingkai === k ? " ✓" : ""}</button>))}</div></>}
+              <button key={k} onClick={() => void setBingkai(account, bingkai === k ? null : k)} className="rounded border px-1.5 py-0.5" style={{ borderColor: FRAMES[k]?.color, color: FRAMES[k]?.color }}>{FRAMES[k]?.nama}{bingkai === k ? " ✓" : ""}</button>))}</div></>}
           {tab === "Skor Nyali" && <><div className="font-bold text-chart-4">100 / 100 — Sportif</div><div className="text-muted-foreground">Turun bila sering keluar di tengah pertandingan.</div></>}
         </div>
       </section>
-      <aside className="flex w-64 shrink-0 flex-col gap-2 border-l border-border bg-card/70 p-3 pt-12">
+      <aside className={`flex w-64 shrink-0 flex-col gap-2 border-l bg-card/70 p-3 pt-12 ${admin ? 'admin-gold' : 'border-border'}`}>
         <div className="relative mx-auto">
-          <PlayerAvatar src={account.avatar} nama={account.nama} frame={bingkai} className="size-20 border-2" />
+          <PlayerAvatar src={account.avatar} nama={account.nama} frame={admin ? 'bingkai-sesepuh' : bingkai} className="size-20 border-2" />
           <button onClick={() => file.current?.click()} aria-label="Ganti foto" className="absolute -bottom-1 -right-1 flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground"><Camera className="size-3.5" /></button>
           <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0])} />
         </div>
         {msg && <p className="text-center text-[10px] text-muted-foreground">{msg}</p>}
-        <div className="flex items-center justify-center gap-1 font-bold">{account.nama}<PrimeBadge level={stats.prime} /></div>
+        <div className="flex items-center justify-center gap-1 font-bold">{account.nama}{admin && <Crown className="size-4 text-gold" />}<PrimeBadge level={stats.prime} /></div>
+        {admin && <div className="text-center text-xs font-bold text-gold">ADMIN · PENJAGA MALAM</div>}
         <div className="text-center text-[10px] text-muted-foreground">Prime {primeLabel(stats.prime)} · {stats.diamond} diamond</div>
         <button onClick={() => { void navigator.clipboard?.writeText(account.kode_id); setMsg("ID disalin."); }} className="mx-auto flex items-center gap-1 text-xs text-muted-foreground">ID: <span className="font-mono tracking-widest text-foreground">{account.kode_id}</span><Copy className="size-3" /></button>
         <div className="rounded-md border p-2 text-center text-xs" style={{ borderColor: rank.color }}><div className="font-horror text-lg" style={{ color: rank.color }}>{rank.nama}</div><div className="text-muted-foreground">{rp} RP</div></div>
