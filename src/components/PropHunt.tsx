@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Crosshair, Lock, Package, Unlock, X } from "lucide-react";
+import { Crosshair, Lock, Package, Unlock, X, RotateCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { audio } from "@/lib/audio";
 import { applyMap, BOT_PATROL, circleHitsRect, DOORS, move, setDoorOpen, WALLS } from "@/lib/game";
 import { BLOCKING, firstHunter, hiderTarget, HIDE_MS, nearestProp, nextHunter, phaseAt, PROPS, PROP_DEFS, RESULT_MS, ROLL_MS, shoot, squadNumbers, START_SPOTS, EYE_CROUCH, EYE_STAND, type Phase, type PropKind } from "@/lib/prophunt";
 import { createPropScene } from "@/lib/prophunt3d";
+import { newWeapon, reloadWeapon, shootWeapon, updateWeapon } from "@/lib/hunter-weapon";
 import { LOW_END } from "@/lib/scene3d";
 import { speaking } from "@/lib/voice";
 import { toContent } from "@/lib/orient";
@@ -32,22 +33,24 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const joy = useRef({ x: 0, y: 0 });
   const keys = useRef<Record<string, boolean>>({});
-  const act = useRef({ shoot: () => {}, crouch: () => {}, copy: () => {}, uncopy: () => {}, lock: () => {} });
+  const act = useRef({ shoot: () => {}, reload: () => {}, crouch: () => {}, copy: () => {}, uncopy: () => {}, lock: () => {} });
   const [isTouch, setIsTouch] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [hud, setHud] = useState({ phase: "roll" as Phase, left: 0, n: 1, hunter: "", dead: {} as Record<string, boolean>, talk: {} as Record<string, boolean>, crouch: false, disguise: null as PropKind | null, locked: false, near: "" });
+  const [hud, setHud] = useState({ phase: "roll" as Phase, left: 0, n: 1, hunter: "", dead: {} as Record<string, boolean>, talk: {} as Record<string, boolean>, crouch: false, disguise: null as PropKind | null, locked: false, near: "", ammo: 7, reloading: false });
   const [result, setResult] = useState<{ winner: "hunter" | "hiders"; next: string } | null>(null);
   useEffect(() => { setIsTouch(window.matchMedia("(pointer: coarse)").matches); }, []);
   const nama = (id: string) => (id === me ? "Kamu" : all.find((p) => p.id === id)?.nama ?? "?");
 
   useEffect(() => {
     audio.init();
-    const sc = createPropScene(canvasRef.current!, all.find((p) => p.id === me)?.karakter ?? "raka");
+    const canvas = canvasRef.current; if (!canvas) return;
+    const sc = createPropScene(canvas, all.find((p) => p.id === me)?.karakter ?? "raka");
     all.forEach((p) => { if (p.id !== me) sc.ensure(p.id, p.karakter); });
     sc.resize(); const onResize = () => sc.resize(); window.addEventListener("resize", onResize);
     const live: Record<string, Live> = {};
     all.forEach((p) => { live[p.id] = { x: 0, y: 0, tx: 0, ty: 0, yaw: Math.PI, pitch: 0, moving: false, disguise: null, crouch: false, dead: false, locked: false }; });
-    const meL = live[me]!;
+    const meL = live[me]; if (!meL) { sc.dispose(); return; }
+    const weapons = Object.fromEntries(all.map((p) => [p.id, newWeapon()]));
     let round: Round = { n: 1, hunter: firstHunter(all.map((p) => p.id), startedAt), t0: startedAt };
     let elimOrder: string[] = [], ended = false, endAt = 0, lastPhase: Phase | "" = "", roundKey = "";
     let toastT = 0; const notify = (m: string) => { setToast(m); clearTimeout(toastT); toastT = window.setTimeout(() => setToast(null), 2600); };
@@ -59,6 +62,7 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
       all.forEach((p, i) => { const s = START_SPOTS[i % START_SPOTS.length]!; Object.assign(live[p.id]!, { x: s.x, y: s.y, tx: s.x, ty: s.y, yaw: Math.PI, disguise: null, crouch: false, dead: false, locked: false }); });
       // all doors stay open in this mode, except the start room's automatic doors which open when hiding begins
       DOORS.forEach((_, i) => setDoorOpen(i, !START_DOORS.includes(i)));
+      for (const id of Object.keys(weapons)) weapons[id] = newWeapon();
       sc.setVision(r.hunter === me); lastPhase = "";
     };
     startRound(round);
@@ -75,29 +79,42 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
       l.tx = p.x; l.ty = p.y; l.yaw = p.a; l.pitch = p.p; l.moving = p.m; l.disguise = (p.d || null) as PropKind | null; l.crouch = !!p.c;
     });
     ch.on("broadcast", { event: "shot" }, ({ payload }) => {
-      const p = payload as { x: number; y: number; ix: number; iy: number; ih: number };
-      sc.remoteShot(p.x, p.y); sc.impact(p.ix, p.iy, p.ih); audio.gunshot(Math.hypot(p.x - meL.x, p.y - meL.y));
+      const p = payload as { id: string; n: number; x: number; y: number; ix: number; iy: number; ih: number };
+      if (p.n !== round.n || p.id !== round.hunter || !live[p.id]) return;
+      sc.remoteShot(p.x, p.y, p.id); sc.impact(p.ix, p.iy, p.ih); audio.gunshot(Math.hypot(p.x - meL.x, p.y - meL.y));
     });
     ch.on("broadcast", { event: "elim" }, ({ payload }) => { const p = payload as { id: string; by: string; n: number }; if (p.n === round.n) elim(p.id, p.by, false); });
     ch.on("broadcast", { event: "round" }, ({ payload }) => { const r = payload as Round; if (r.n > round.n) startRound(r); });
+    ch.on("broadcast", { event: "reload" }, ({ payload }) => {
+      const p = payload as { id: string; n: number };
+      if (p.n !== round.n || p.id !== round.hunter || !live[p.id]) return;
+      sc.remoteReload(p.id); audio.reloadClick(Math.hypot((live[p.id]?.x ?? 0) - meL.x, (live[p.id]?.y ?? 0) - meL.y));
+    });
     ch.subscribe();
 
     // ---- actions
-    let shotCd = 0;
+    const beginReload = (id: string, now: number) => {
+      const w = weapons[id]; if (!w || !reloadWeapon(w, now)) return;
+      send("reload", { id, n: round.n });
+      if (id === me) sc.reload(); else sc.remoteReload(id);
+      audio.reloadClick(id === me ? 0 : Math.hypot((live[id]?.x ?? 0) - meL.x, (live[id]?.y ?? 0) - meL.y));
+    };
     const fireFrom = (id: string, l: Live, yaw: number, pitch: number) => {
+      const w = weapons[id], now = performance.now(); if (!w || !shootWeapon(w, now)) return;
       const eye = l.crouch ? EYE_CROUCH : EYE_STAND;
       const targets = all.filter((p) => p.id !== round.hunter && !live[p.id]!.dead).map((p) => { const o = live[p.id]!; return hiderTarget(p.id, o.x, o.y, o.disguise, o.crouch); });
       const r = shoot(l.x, l.y, eye, yaw, pitch, targets);
-      send("shot", { id, x: Math.round(l.x), y: Math.round(l.y), ix: Math.round(r.x), iy: Math.round(r.y), ih: Math.round(r.h * 100) / 100 });
+      send("shot", { id, n: round.n, x: Math.round(l.x), y: Math.round(l.y), ix: Math.round(r.x), iy: Math.round(r.y), ih: Math.round(r.h * 100) / 100 });
       sc.impact(r.x, r.y, r.h);
-      if (id === me) { sc.fire(); audio.gunshot(); } else { sc.remoteShot(l.x, l.y); audio.gunshot(Math.hypot(l.x - meL.x, l.y - meL.y)); }
+      if (id === me) { sc.fire(); audio.gunshot(); } else { sc.remoteShot(l.x, l.y, id); audio.gunshot(Math.hypot(l.x - meL.x, l.y - meL.y)); }
       if (r.id) elim(r.id, id, true);
     };
     const amHunter = () => round.hunter === me;
     act.current.shoot = () => {
-      const n = performance.now(); if (!amHunter() || meL.dead || ended || n < shotCd || phaseAt(round.t0, Date.now()).phase !== "hunt") return;
-      shotCd = n + 380; fireFrom(me, meL, meL.yaw, pitch);
+      if (!amHunter() || meL.dead || ended || phaseAt(round.t0, Date.now()).phase !== "hunt") return;
+      fireFrom(me, meL, meL.yaw, pitch);
     };
+    act.current.reload = () => { if (amHunter() && !meL.dead && !ended && phaseAt(round.t0, Date.now()).phase === "hunt") beginReload(me, performance.now()); };
     act.current.crouch = () => { if (!meL.disguise) meL.crouch = !meL.crouch; };
     act.current.copy = () => {
       if (amHunter() || meL.dead) return;
@@ -108,8 +125,12 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
     act.current.uncopy = () => { meL.disguise = null; meL.locked = false; };
     act.current.lock = () => { if (amHunter() || meL.dead) return; meL.locked = !meL.locked; audio.click(); notify(meL.locked ? "Posisi dikunci. Kamu masih bisa melihat sekeliling." : "Kunci dilepas."); };
 
+    // Development-only visibility into the live match, never a parallel simulation.
+    const diagnostics = { state: () => ({ hunter: round.hunter, phase: phaseAt(round.t0, Date.now()).phase, players: live, weapon: weapons[me] }), shoot: () => act.current.shoot(), reload: () => act.current.reload(), look: (yaw: number, p = 0) => { meL.yaw = yaw; pitch = p; } };
+    if (import.meta.env.DEV) Object.assign(window, { __propHunt: diagnostics });
+
     // ---- look controls
-    let pitch = 0; const cv = canvasRef.current!;
+    let pitch = 0; const cv = canvas;
     const look = (dx: number, dy: number) => { meL.yaw -= dx * 0.0042; pitch = Math.max(-1.2, Math.min(1.2, pitch - dy * 0.0042)); };
     const onMouse = (e: MouseEvent) => { if (document.pointerLockElement === cv) look(e.movementX * 0.6, e.movementY * 0.6); };
     const onClick = () => { if (window.matchMedia("(pointer: coarse)").matches) return; if (document.pointerLockElement === cv) act.current.shoot(); else void cv.requestPointerLock?.(); };
@@ -121,6 +142,7 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
     document.addEventListener("mousemove", onMouse); cv.addEventListener("click", onClick);
     const kd = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase(); keys.current[k] = true;
+      if (k === "r" && !e.repeat) act.current.reload();
       if (k === "c" || k === "control") act.current.crouch();
       if (k === "f") { if (meL.disguise) act.current.uncopy(); else act.current.copy(); }
       if (k === "x" || k === "l") act.current.lock();
@@ -174,6 +196,10 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       const { phase, left } = phaseAt(round.t0, Date.now());
       const iHunt = amHunter();
+      for (const [id, w] of Object.entries(weapons)) {
+        updateWeapon(w, now);
+        if ((id === me || (isHost && id.startsWith(BOT_MATE_PREFIX))) && id === round.hunter && !ended && phase === "hunt" && w.ammo === 0 && !w.reloadUntil && now >= w.nextShot) beginReload(id, now);
+      }
       if (phase !== lastPhase) {
         if (phase === "hide") { START_DOORS.forEach((i) => setDoorOpen(i, true)); audio.creak(); notify(iHunt ? "Tunggu 20 detik! Para pemain sedang bersembunyi..." : "PINTU TERBUKA! Cepat sembunyi dan tiru objek!"); }
         if (phase === "hunt") { audio.matchStart(); notify(iHunt ? "BURU MEREKA! Tembak objek yang mencurigakan." : "Pemburu datang! Jangan bergerak."); }
@@ -215,11 +241,12 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
       if (now - hudT > 200) {
         hudT = now;
         const np = !iHunt && !meL.disguise ? nearestProp(meL.x, meL.y) : null;
-        setHud({ phase, left: Math.ceil(left / 1000), n: round.n, hunter: round.hunter, dead: Object.fromEntries(Object.entries(live).map(([id, l]) => [id, l.dead])), talk: Object.fromEntries(all.map((p) => [p.id, !!speaking[p.id]])), crouch: meL.crouch, disguise: meL.disguise, locked: meL.locked, near: np ? PROP_DEFS[np.kind].nama : "" });
+        setHud({ phase, left: Math.ceil(left / 1000), n: round.n, hunter: round.hunter, dead: Object.fromEntries(Object.entries(live).map(([id, l]) => [id, l.dead])), talk: Object.fromEntries(all.map((p) => [p.id, !!speaking[p.id]])), crouch: meL.crouch, disguise: meL.disguise, locked: meL.locked, near: np ? PROP_DEFS[np.kind].nama : "", ammo: weapons[me]?.ammo ?? 7, reloading: !!weapons[me]?.reloadUntil });
       }
     };
     raf = requestAnimationFrame(loop);
     return () => {
+      if (import.meta.env.DEV) Reflect.deleteProperty(window, "__propHunt");
       cancelAnimationFrame(raf); clearTimeout(toastT); sc.dispose();
       window.removeEventListener("resize", onResize); document.removeEventListener("mousemove", onMouse); cv.removeEventListener("click", onClick);
       cv.removeEventListener("pointerdown", onPD); window.removeEventListener("pointermove", onPM); window.removeEventListener("pointerup", onPU);
@@ -247,7 +274,7 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
         <div className="rounded-lg bg-card/85 px-3 py-1.5 text-xs">
           <div className="font-bold text-gold">PETAK UMPET · RONDE {hud.n}</div>
           <div>{phaseName}{hud.phase !== "done" && hud.phase !== "roll" ? ` · ${Math.floor(hud.left / 60)}:${String(hud.left % 60).padStart(2, "0")}` : ""}</div>
-          <div className={iHunt ? "text-primary" : "text-chart-4"}>{iDead ? "PENONTON" : iHunt ? "PEMBURU · senter kepala & Desert Eagle ∞" : hud.disguise ? `BERSEMBUNYI · ${PROP_DEFS[hud.disguise].nama}` : "BERSEMBUNYI"}</div>
+          <div className={iHunt ? "text-primary" : "text-chart-4"}>{iDead ? "PENONTON" : iHunt ? "PEMBURU · Mark 23" : hud.disguise ? `BERSEMBUNYI · ${PROP_DEFS[hud.disguise].nama}` : "BERSEMBUNYI"}</div>
         </div>
         <div className="flex flex-1 flex-wrap justify-center gap-1">
           {all.map((p) => (
@@ -264,6 +291,8 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
         <ExitMatchButton onExit={onLeave} className="pointer-events-auto" />
       </div>
       {iHunt && !iDead ? <Crosshair className="pointer-events-none absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 text-foreground/70" /> : <div className="pointer-events-none absolute left-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/60" />}
+      {iHunt && !iDead && <div className="pointer-events-none absolute bottom-32 right-5 rounded bg-card/85 px-3 py-2 text-right"><div className="font-mono text-xl font-bold text-gold">{hud.ammo} / ∞</div>{hud.reloading && <div className="text-xs text-foreground">Mengisi peluru…</div>}</div>}
+      {iHunt && !iDead && <Button aria-label="Isi ulang peluru" title="Isi ulang peluru (R)" variant="secondary" size="icon" disabled={hud.reloading || hud.ammo === 7 || hud.phase !== "hunt"} onClick={() => act.current.reload()} className="absolute bottom-20 right-28 size-12 rounded-full"><RotateCw className={hud.reloading ? "size-5 animate-spin" : "size-5"} /></Button>}
       {toast && <div className="absolute left-1/2 top-24 -translate-x-1/2 rounded-lg border border-gold bg-card/90 px-4 py-2 text-center text-sm font-bold text-gold">{toast}</div>}
       {!iHunt && !iDead && hud.phase !== "roll" && !hud.disguise && hud.near && <div className="pointer-events-none absolute bottom-44 left-1/2 -translate-x-1/2 rounded bg-void/70 px-2 py-1 text-xs text-gold">Dekat: {hud.near} · tekan TIRU OBJEK{isTouch ? "" : " (F)"}</div>}
       {!iDead && !result && (
@@ -273,7 +302,7 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
             <button onPointerDown={(e) => { e.stopPropagation(); act.current.lock(); }} className={`${btn} size-14 ${hud.locked ? "border-gold bg-gold/30 text-gold" : "border-border bg-card/80 text-foreground"}`}>{hud.locked ? <Lock className="size-5" /> : <Unlock className="size-5" />}{hud.locked ? "TERKUNCI" : "KUNCI"}</button>
             <button onPointerDown={(e) => { e.stopPropagation(); act.current.uncopy(); }} className={`${btn} size-14 border-border bg-card/80 text-foreground`}><X className="size-5" />BATAL</button>
           </> : <button onPointerDown={(e) => { e.stopPropagation(); act.current.copy(); }} className={`${btn} size-20 border-chart-4 bg-chart-4/30 text-foreground`}><Package className="size-6" />TIRU OBJEK</button>)}
-          {iHunt && hud.phase === "hunt" && <button onPointerDown={(e) => { e.stopPropagation(); act.current.shoot(); }} className={`${btn} size-20 border-primary bg-blood/80 text-primary-foreground glow-blood`}><Crosshair className="size-7" />TEMBAK</button>}
+          {iHunt && hud.phase === "hunt" && <Button disabled={hud.reloading} aria-label="Tembak" variant="ghost" onClick={() => act.current.shoot()} className={`${btn} size-20 border-primary bg-blood/80 text-primary-foreground glow-blood`}><Crosshair className="size-7" />TEMBAK</Button>}
         </div>
       )}
       {isTouch && <div className="absolute bottom-6 left-6"><Joystick vec={joy} /></div>}

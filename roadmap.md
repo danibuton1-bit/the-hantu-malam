@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Mark 23 GLB hunter weapon, seven-round unlimited ammunition, reload and multiplayer effects
 - [ ] Activate Aplay admin and gold profile
 - [ ] Three diamond character banners, separate tokens and redemption; coin frame spin
 - [ ] Original spin audio and grand-prize celebration; verify rewards and balances

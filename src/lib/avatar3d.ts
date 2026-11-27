@@ -70,7 +70,7 @@ export function nameTag(name: string, color = "#f4efe6") {
   s.scale.set(1.1, 0.24, 1); return s;
 }
 
-export type Avatar = { root: THREE.Group; update: (o: { dt: number; t: number; moving: boolean; pitch: number; emote: string | null }) => void };
+export type Avatar = { root: THREE.Group; update: (o: { dt: number; t: number; moving: boolean; pitch: number; emote: string | null; armed?: boolean }) => void };
 
 export function buildAvatar(id: CharId, mat: (p: THREE.MeshStandardMaterialParameters) => THREE.Material, low: boolean): Avatar {
   const P = PAL[id]; const seg = low ? 6 : 12;
@@ -139,7 +139,9 @@ export function buildAvatar(id: CharId, mat: (p: THREE.MeshStandardMaterialParam
 
   let ph = 0, blinkAt = 2 + Math.random() * 3, curFace: Face = "open";
   const setFace = (f: Face) => { if (f !== curFace) { curFace = f; faceMat.map = faceTex(P.iris, P.girl, f); faceMat.needsUpdate = true; } };
-  const update: Avatar["update"] = ({ dt, t, moving, pitch, emote }) => {
+  const update: Avatar["update"] = ({ dt, t, moving, pitch, emote, armed = false }) => {
+    // The uploaded gun includes its own animated hands and forearms.
+    armL.visible = armR.visible = !armed;
     if (moving) ph += dt * 10; else ph *= Math.exp(-dt * 8);
     const sw = moving ? Math.sin(ph) : Math.sin(ph) * 0.3;
     legL.rotation.set(sw * 0.65, 0, 0); legR.rotation.set(-sw * 0.65, 0, 0);

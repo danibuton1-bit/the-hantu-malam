@@ -1,4 +1,4 @@
-// 3D renderer for Petak Umpet: house, props, layar tancap, headlamp + Desert Eagle, disguised players.
+// 3D renderer for Petak Umpet: house, props, layar tancap, headlamp + Mark 23, disguised players.
 import * as THREE from "three";
 import { DOORS, DOOR_W, ROOMS, WALLS, doorOpen } from "./game";
 import { buildAvatar, type Avatar } from "./avatar3d";
@@ -6,6 +6,7 @@ import { isChar, type CharId } from "./art";
 import { PROPS, PROP_DEFS, type PropKind } from "./prophunt";
 import { LOW_END } from "./scene3d";
 import { getGfx, pixelRatioFor } from "./graphics";
+import { createMark23 } from "./mark23";
 
 const U = 1 / 50, WALL_H = 3.2;
 const MOBILE = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
@@ -108,27 +109,15 @@ export function createPropScene(canvas: HTMLCanvasElement, me: CharId) {
   // headlamp (unlimited battery) + Desert Eagle in the right hand
   const lamp = new THREE.SpotLight(0xfff1d0, 0, 26, 0.5, 0.45, 1.4); lamp.position.set(0, 0.12, 0); camera.add(lamp);
   const lt = new THREE.Object3D(); lt.position.set(0, 0.05, -5); camera.add(lt); lamp.target = lt;
-  const gun = new THREE.Group(); camera.add(gun);
-  const steel = Mat({ color: 0x9aa0a8, metalness: 0.85, roughness: 0.3 }), dark = Mat({ color: 0x1c1c20, metalness: 0.5, roughness: 0.5 }), skin = Mat({ color: 0xd9a77e, roughness: 0.7 });
-  const gm = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); gun.add(o); return o; };
-  gm(new THREE.BoxGeometry(0.045, 0.05, 0.26), steel, 0, 0.03, -0.13); // slide
-  gm(new THREE.BoxGeometry(0.04, 0.03, 0.2), dark, 0, -0.005, -0.1);
-  gm(new THREE.BoxGeometry(0.038, 0.12, 0.055), dark, 0, -0.07, 0.0).rotation.x = -0.25; // grip
-  gm(new THREE.BoxGeometry(0.01, 0.015, 0.01), dark, 0, 0.062, -0.24);
-  const fist = gm(new THREE.BoxGeometry(0.07, 0.075, 0.08), skin, 0, -0.07, 0.01); fist.rotation.x = -0.25;
-  gm(new THREE.CapsuleGeometry(0.045, 0.3, 4, 10), Mat({ color: 0x1b1b20, roughness: 0.9 }), 0, -0.1, 0.22).rotation.x = Math.PI / 2 - 0.25;
-  const flash = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 8), new THREE.MeshBasicMaterial({ color: 0xffa030, transparent: true, opacity: 0.95 })); flash.rotation.x = -Math.PI / 2; flash.position.set(0, 0.03, -0.34); flash.visible = false; gun.add(flash);
-  const flashL = new THREE.PointLight(0xffa040, 0, 7); flashL.position.set(0, 0.03, -0.4); gun.add(flashL);
-  const GUN_POS = new THREE.Vector3(0.2, -0.2, -0.38);
-  gun.position.copy(GUN_POS);
-  gun.traverse((o) => { o.renderOrder = 10; const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) { m.depthTest = false; (m as THREE.MeshStandardMaterial).fog = false; } });
-  let kick = 0, flashUntil = 0;
+  const weapon = createMark23(true), gun = weapon.root; camera.add(gun);
+  const GUN_POS = new THREE.Vector3(0.15, -0.18, -0.46);
+  gun.position.copy(GUN_POS); let kick = 0, wasGun = false;
   // impact sparks + remote muzzle flashes
   const sparks: { m: THREE.Mesh; until: number }[] = [];
   const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffd080 });
   const remoteFlash = new THREE.PointLight(0xffa040, 0, 8); scene.add(remoteFlash); let remoteUntil = 0;
   // players
-  const ps: Record<string, { av: Avatar | null; props: Partial<Record<PropKind, THREE.Group>>; tag: THREE.Sprite; tagCtx: CanvasRenderingContext2D; tagTex: THREE.CanvasTexture; tagKey: string; light: THREE.SpotLight; target: THREE.Object3D }> = {};
+  const ps: Record<string, { av: Avatar | null; props: Partial<Record<PropKind, THREE.Group>>; tag: THREE.Sprite; tagCtx: CanvasRenderingContext2D; tagTex: THREE.CanvasTexture; tagKey: string; light: THREE.SpotLight; target: THREE.Object3D; weapon: ReturnType<typeof createMark23> }> = {};
   const raycaster = new THREE.Raycaster(); raycaster.far = 3;
   let bright = false, t = 0;
   return {
@@ -145,7 +134,8 @@ export function createPropScene(canvas: HTMLCanvasElement, me: CharId) {
       const c = document.createElement("canvas"); c.width = 320; c.height = 64; const ctx = c.getContext("2d")!; const tt = new THREE.CanvasTexture(c); tt.colorSpace = THREE.SRGBColorSpace;
       const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tt, transparent: true, depthWrite: false, depthTest: false })); tag.scale.set(1.5, 0.3, 1); tag.renderOrder = 5; scene.add(tag);
       const light = new THREE.SpotLight(0xfff1d0, 0, 18, 0.45, 0.5, 1.5); const target = new THREE.Object3D(); scene.add(light, target); light.target = target;
-      ps[id] = { av, props: {}, tag, tagCtx: ctx, tagTex: tt, tagKey: "", light, target };
+      const remoteWeapon = createMark23(false); scene.add(remoteWeapon.root);
+      ps[id] = { av, props: {}, tag, tagCtx: ctx, tagTex: tt, tagKey: "", light, target, weapon: remoteWeapon };
     },
     setScreen(lines: string[], accent = "#f2c230") {
       sg.fillStyle = "#e8e4d8"; sg.fillRect(0, 0, 512, 288); sg.fillStyle = "rgba(0,0,0,.08)"; for (let y = 0; y < 288; y += 6) sg.fillRect(0, y, 512, 2);
@@ -154,9 +144,11 @@ export function createPropScene(canvas: HTMLCanvasElement, me: CharId) {
       sg.fillStyle = "#3a2a2a"; sg.font = "bold 26px sans-serif"; sg.fillText(lines[2] ?? "", 256, 235, 490);
       stex.needsUpdate = true;
     },
-    fire() { kick = 1; flashUntil = t + 0.06; },
+    fire() { kick = 1; weapon.fire(); },
+    reload() { weapon.reload(); },
+    remoteReload(id: string) { ps[id]?.weapon.reload(); },
     impact(x: number, y: number, h: number) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 4), sparkMat); m.position.set(x * U, Math.max(0.03, h), y * U); scene.add(m); sparks.push({ m, until: t + 0.25 }); },
-    remoteShot(x: number, y: number) { remoteFlash.position.set(x * U, 1.5, y * U); remoteFlash.intensity = 12; remoteUntil = t + 0.07; },
+    remoteShot(x: number, y: number, id?: string) { if (id) ps[id]?.weapon.fire(); remoteFlash.position.set(x * U, 1.5, y * U); remoteFlash.intensity = 12; remoteUntil = t + 0.07; },
     /** Prop index under the crosshair within reach (for TIRU OBJEK). */
     aimProp(): number | null { raycaster.setFromCamera(new THREE.Vector2(0, 0), camera); const h = raycaster.intersectObjects(propMeshes, true)[0]; return (h?.object.userData["pi"] as number | undefined) ?? null; },
     frame(st: { dt: number; x: number; y: number; yaw: number; pitch: number; eye: number; moving: boolean; gun: boolean; others: PHOther[]; screen: boolean }) {
@@ -168,7 +160,9 @@ export function createPropScene(canvas: HTMLCanvasElement, me: CharId) {
       // recoil: hand + barrel kick up and back, then ease back to aim
       kick = Math.max(0, kick - st.dt * 7);
       gun.visible = st.gun; gun.position.set(GUN_POS.x, GUN_POS.y + kick * 0.03 + bob * 0.3, GUN_POS.z + kick * 0.09); gun.rotation.x = kick * 0.45;
-      const fl = t < flashUntil; flash.visible = fl; flash.scale.setScalar(0.8 + Math.random() * 0.6); flashL.intensity = fl ? 14 : 0;
+      if (st.gun && !wasGun) weapon.draw(); wasGun = st.gun; weapon.update(st.dt);
+      if (weapon.root.userData["ready"]) canvas.dataset["sceneReady"] = "true";
+      if (weapon.root.userData["failed"]) canvas.dataset["weaponError"] = "true";
       if (t > remoteUntil) remoteFlash.intensity = 0;
       for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]!; if (t > s.until) { scene.remove(s.m); sparks.splice(i, 1); } else s.m.scale.setScalar(1 + (s.until - t) * 4); }
       glow.intensity = st.screen ? 3 + Math.sin(t * 20) * 0.6 : 1;
@@ -176,7 +170,7 @@ export function createPropScene(canvas: HTMLCanvasElement, me: CharId) {
         const p = ps[o.id]; if (!p) continue;
         const ox = o.x * U, oz = o.y * U;
         const showAv = o.visible && !o.disguise;
-        if (p.av) { p.av.root.visible = showAv; p.av.root.position.set(ox, 0, oz); p.av.root.rotation.y = o.yaw; p.av.root.scale.set(1, o.crouch ? 0.68 : 1, 1); if (showAv) p.av.update({ dt: st.dt, t, moving: o.moving, pitch: o.pitch, emote: null }); }
+        if (p.av) { p.av.root.visible = showAv; p.av.root.position.set(ox, 0, oz); p.av.root.rotation.y = o.yaw; p.av.root.scale.set(1, o.crouch ? 0.68 : 1, 1); if (showAv) p.av.update({ dt: st.dt, t, moving: o.moving, pitch: o.pitch, emote: null, armed: o.hunter && !!p.weapon.root.userData["ready"] }); }
         for (const [k, g] of Object.entries(p.props)) g!.visible = o.visible && o.disguise === k;
         if (o.visible && o.disguise) { let g = p.props[o.disguise]; if (!g) { g = p.props[o.disguise] = buildProp(o.disguise); scene.add(g); } g.visible = true; g.position.set(ox, 0, oz); g.rotation.y = o.yaw; }
         // name tag is only shown for undisguised players (a tag over a cup would give it away)
@@ -186,13 +180,16 @@ export function createPropScene(canvas: HTMLCanvasElement, me: CharId) {
           const key = `${o.num}|${o.name}|${o.talking ? Math.floor(t * 8) : 0}|${o.hunter}|${o.dead}`;
           if (key !== p.tagKey) { p.tagKey = key; drawTag(p.tagCtx, o.num, o.name, o.talking ? t : 0, o.hunter, o.dead); p.tagTex.needsUpdate = true; }
         }
+        p.weapon.root.visible = showAv && o.hunter;
+        p.weapon.root.position.set(ox + Math.cos(o.yaw) * 0.15 - Math.sin(o.yaw) * 0.25, o.crouch ? 0.6 : 0.9, oz - Math.sin(o.yaw) * 0.15 - Math.cos(o.yaw) * 0.25);
+        p.weapon.root.rotation.set(o.pitch, o.yaw, 0, "YXZ"); p.weapon.update(st.dt);
         p.light.intensity = o.visible && o.hunter ? 30 : 0;
         p.light.position.set(ox, 1.7, oz); p.target.position.set(ox - Math.sin(o.yaw) * 5, 1.2 + Math.sin(o.pitch) * 5, oz - Math.cos(o.yaw) * 5);
       }
       renderer.render(scene, camera);
     },
     get bright() { return bright; },
-    dispose() { renderer.dispose(); },
+    dispose() { weapon.dispose(); Object.values(ps).forEach((p) => p.weapon.dispose()); renderer.dispose(); },
   };
 }
 export type PropScene = ReturnType<typeof createPropScene>;
