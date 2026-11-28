@@ -109,9 +109,13 @@ export function createPropScene(canvas: HTMLCanvasElement, me: CharId) {
   // headlamp (unlimited battery) + Desert Eagle in the right hand
   const lamp = new THREE.SpotLight(0xfff1d0, 0, 26, 0.5, 0.45, 1.4); lamp.position.set(0, 0.12, 0); camera.add(lamp);
   const lt = new THREE.Object3D(); lt.position.set(0, 0.05, -5); camera.add(lt); lamp.target = lt;
-  const weapon = createMark23(true), gun = weapon.root; camera.add(gun);
-  const GUN_POS = new THREE.Vector3(0.15, -0.18, -0.46);
+  // First-person hands live in their own overlay scene (rendered after clearing depth) so walls never cut them.
+  const fpScene = new THREE.Scene(); const fpCam = new THREE.PerspectiveCamera(60, 1, 0.01, 5); fpScene.add(fpCam);
+  const fpAmb = new THREE.AmbientLight(0xfff1e0, 0.5); const fpKey = new THREE.DirectionalLight(0xfff1d0, 1.6); fpKey.position.set(-0.3, 0.6, 0.4); fpScene.add(fpAmb, fpKey);
+  const weapon = createMark23(true), gun = weapon.root; fpScene.add(gun);
+  const GUN_POS = new THREE.Vector3(0, -0.035, -0.1);
   gun.position.copy(GUN_POS); let kick = 0, wasGun = false;
+  const selfFlash = new THREE.PointLight(0xffc36a, 0, 6); selfFlash.position.set(0.1, 0, -0.4); camera.add(selfFlash); let selfUntil = 0;
   // impact sparks + remote muzzle flashes
   const sparks: { m: THREE.Mesh; until: number }[] = [];
   const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffd080 });
@@ -119,15 +123,24 @@ export function createPropScene(canvas: HTMLCanvasElement, me: CharId) {
   // players
   const ps: Record<string, { av: Avatar | null; props: Partial<Record<PropKind, THREE.Group>>; tag: THREE.Sprite; tagCtx: CanvasRenderingContext2D; tagTex: THREE.CanvasTexture; tagKey: string; light: THREE.SpotLight; target: THREE.Object3D; weapon: ReturnType<typeof createMark23> }> = {};
   const raycaster = new THREE.Raycaster(); raycaster.far = 3;
-  let bright = false, t = 0;
+  let bright = false, t = 0, hunterView = false, lightsOn = false;
+  /** Room light switch: lights on = whole house lit and the hunter's headlamp switches itself off. */
+  const applyLight = () => {
+    bright = !hunterView || lightsOn;
+    hemi.intensity = lightsOn ? 1.6 : bright ? 1.3 : 0.25; hemi.color.set(bright ? 0xdde6ff : 0x2a2440); amb.intensity = lightsOn ? 1.3 : bright ? 0.9 : 0;
+    (scene.fog as THREE.FogExp2).density = lightsOn ? 0.015 : bright ? 0.02 : 0.09; lamp.intensity = hunterView && !lightsOn ? 55 : 0;
+    fpAmb.intensity = lightsOn ? 1.5 : 0.5; fpKey.intensity = lightsOn ? 2.2 : 1.6;
+  };
   return {
-    resize() { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); gun.scale.setScalar(w < h ? 0.8 : 1); },
-    /** Hiders (and spectators) see the dark house clearly; the hunter only has the headlamp. */
-    setVision(isHunter: boolean) {
-      bright = !isHunter;
-      hemi.intensity = bright ? 1.3 : 0.25; hemi.color.set(bright ? 0xdde6ff : 0x2a2440); amb.intensity = bright ? 0.9 : 0;
-      (scene.fog as THREE.FogExp2).density = bright ? 0.02 : 0.09; lamp.intensity = isHunter ? 55 : 0;
+    resize() {
+      const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+      // Narrow portrait screens: pull the pistol toward the centre so it never slides off the right edge.
+      fpCam.aspect = w / h; fpCam.fov = w < h ? 74 : 62; fpCam.updateProjectionMatrix(); GUN_POS.set(w < h ? -0.06 : 0.005, -0.03, w < h ? -0.02 : -0.06);
     },
+    /** Hiders (and spectators) see the dark house clearly; the hunter only has the headlamp. */
+    setVision(isHunter: boolean) { hunterView = isHunter; applyLight(); },
+    setLights(on: boolean) { lightsOn = on; applyLight(); },
+    get lightsOn() { return lightsOn; },
     ensure(id: string, k: string) {
       if (ps[id]) return;
       const av = isChar(k) ? buildAvatar(k, Mat as unknown as (p: THREE.MeshStandardMaterialParameters) => THREE.Material, LOW_END) : null; if (av) scene.add(av.root);
@@ -144,7 +157,7 @@ export function createPropScene(canvas: HTMLCanvasElement, me: CharId) {
       sg.fillStyle = "#3a2a2a"; sg.font = "bold 26px sans-serif"; sg.fillText(lines[2] ?? "", 256, 235, 490);
       stex.needsUpdate = true;
     },
-    fire() { kick = 1; weapon.fire(); },
+    fire() { kick = 1; weapon.fire(); selfFlash.intensity = 6; selfUntil = t + 0.07; },
     reload() { weapon.reload(); },
     remoteReload(id: string) { ps[id]?.weapon.reload(); },
     impact(x: number, y: number, h: number) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 4), sparkMat); m.position.set(x * U, Math.max(0.03, h), y * U); scene.add(m); sparks.push({ m, until: t + 0.25 }); },
@@ -159,7 +172,8 @@ export function createPropScene(canvas: HTMLCanvasElement, me: CharId) {
       camera.rotation.set(st.pitch + kick * 0.05, st.yaw, 0);
       // recoil: hand + barrel kick up and back, then ease back to aim
       kick = Math.max(0, kick - st.dt * 7);
-      gun.visible = st.gun; gun.position.set(GUN_POS.x, GUN_POS.y + kick * 0.03 + bob * 0.3, GUN_POS.z + kick * 0.09); gun.rotation.x = kick * 0.45;
+      gun.visible = st.gun; gun.position.set(GUN_POS.x, GUN_POS.y + kick * 0.01 + bob * 0.15, GUN_POS.z + kick * 0.04); gun.rotation.x = kick * 0.1;
+      if (t > selfUntil) selfFlash.intensity = 0;
       if (st.gun && !wasGun) weapon.draw(); wasGun = st.gun; weapon.update(st.dt);
       if (weapon.root.userData["ready"]) canvas.dataset["sceneReady"] = "true";
       if (weapon.root.userData["failed"]) canvas.dataset["weaponError"] = "true";
@@ -187,6 +201,7 @@ export function createPropScene(canvas: HTMLCanvasElement, me: CharId) {
         p.light.position.set(ox, 1.7, oz); p.target.position.set(ox - Math.sin(o.yaw) * 5, 1.2 + Math.sin(o.pitch) * 5, oz - Math.cos(o.yaw) * 5);
       }
       renderer.render(scene, camera);
+      if (gun.visible) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(fpScene, fpCam); renderer.autoClear = true; }
     },
     get bright() { return bright; },
     dispose() { weapon.dispose(); Object.values(ps).forEach((p) => p.weapon.dispose()); renderer.dispose(); },

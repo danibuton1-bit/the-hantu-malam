@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Crosshair, Lock, Package, Unlock, X, RotateCw } from "lucide-react";
+import { Crosshair, Lock, Package, Unlock, X, RotateCw, Lightbulb, LightbulbOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { audio } from "@/lib/audio";
 import { applyMap, BOT_PATROL, circleHitsRect, DOORS, move, setDoorOpen, WALLS } from "@/lib/game";
@@ -33,10 +33,10 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const joy = useRef({ x: 0, y: 0 });
   const keys = useRef<Record<string, boolean>>({});
-  const act = useRef({ shoot: () => {}, reload: () => {}, crouch: () => {}, copy: () => {}, uncopy: () => {}, lock: () => {} });
+  const act = useRef({ shoot: () => {}, reload: () => {}, lights: () => {}, crouch: () => {}, copy: () => {}, uncopy: () => {}, lock: () => {} });
   const [isTouch, setIsTouch] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [hud, setHud] = useState({ phase: "roll" as Phase, left: 0, n: 1, hunter: "", dead: {} as Record<string, boolean>, talk: {} as Record<string, boolean>, crouch: false, disguise: null as PropKind | null, locked: false, near: "", ammo: 7, reloading: false });
+  const [hud, setHud] = useState({ phase: "roll" as Phase, left: 0, n: 1, hunter: "", dead: {} as Record<string, boolean>, talk: {} as Record<string, boolean>, crouch: false, disguise: null as PropKind | null, locked: false, near: "", ammo: 7, reloading: false, lights: false });
   const [result, setResult] = useState<{ winner: "hunter" | "hiders"; next: string } | null>(null);
   useEffect(() => { setIsTouch(window.matchMedia("(pointer: coarse)").matches); }, []);
   const nama = (id: string) => (id === me ? "Kamu" : all.find((p) => p.id === id)?.nama ?? "?");
@@ -63,7 +63,7 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
       // all doors stay open in this mode, except the start room's automatic doors which open when hiding begins
       DOORS.forEach((_, i) => setDoorOpen(i, !START_DOORS.includes(i)));
       for (const id of Object.keys(weapons)) weapons[id] = newWeapon();
-      sc.setVision(r.hunter === me); lastPhase = "";
+      sc.setLights(false); sc.setVision(r.hunter === me); lastPhase = "";
     };
     startRound(round);
     const elim = (id: string, by: string, broadcast: boolean) => {
@@ -90,6 +90,11 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
       if (p.n !== round.n || p.id !== round.hunter || !live[p.id]) return;
       sc.remoteReload(p.id); audio.reloadClick(Math.hypot((live[p.id]?.x ?? 0) - meL.x, (live[p.id]?.y ?? 0) - meL.y));
     });
+    ch.on("broadcast", { event: "lights" }, ({ payload }) => {
+      const p = payload as { on: boolean; n: number };
+      if (p.n !== round.n) return;
+      sc.setLights(!!p.on); audio.click();
+    });
     ch.subscribe();
 
     // ---- actions
@@ -115,6 +120,11 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
       fireFrom(me, meL, meL.yaw, pitch);
     };
     act.current.reload = () => { if (amHunter() && !meL.dead && !ended && phaseAt(round.t0, Date.now()).phase === "hunt") beginReload(me, performance.now()); };
+    act.current.lights = () => {
+      if (meL.dead || ended) return;
+      const on = !sc.lightsOn; sc.setLights(on); audio.click(); send("lights", { on, n: round.n });
+      notify(on ? "Lampu menyala. Senter otomatis mati." : "Lampu padam. Senter menyala.");
+    };
     act.current.crouch = () => { if (!meL.disguise) meL.crouch = !meL.crouch; };
     act.current.copy = () => {
       if (amHunter() || meL.dead) return;
@@ -143,6 +153,7 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
     const kd = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase(); keys.current[k] = true;
       if (k === "r" && !e.repeat) act.current.reload();
+      if (k === "t" && !e.repeat) act.current.lights();
       if (k === "c" || k === "control") act.current.crouch();
       if (k === "f") { if (meL.disguise) act.current.uncopy(); else act.current.copy(); }
       if (k === "x" || k === "l") act.current.lock();
@@ -241,7 +252,7 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
       if (now - hudT > 200) {
         hudT = now;
         const np = !iHunt && !meL.disguise ? nearestProp(meL.x, meL.y) : null;
-        setHud({ phase, left: Math.ceil(left / 1000), n: round.n, hunter: round.hunter, dead: Object.fromEntries(Object.entries(live).map(([id, l]) => [id, l.dead])), talk: Object.fromEntries(all.map((p) => [p.id, !!speaking[p.id]])), crouch: meL.crouch, disguise: meL.disguise, locked: meL.locked, near: np ? PROP_DEFS[np.kind].nama : "", ammo: weapons[me]?.ammo ?? 7, reloading: !!weapons[me]?.reloadUntil });
+        setHud({ phase, left: Math.ceil(left / 1000), n: round.n, hunter: round.hunter, dead: Object.fromEntries(Object.entries(live).map(([id, l]) => [id, l.dead])), talk: Object.fromEntries(all.map((p) => [p.id, !!speaking[p.id]])), crouch: meL.crouch, disguise: meL.disguise, locked: meL.locked, near: np ? PROP_DEFS[np.kind].nama : "", ammo: weapons[me]?.ammo ?? 7, reloading: !!weapons[me]?.reloadUntil, lights: sc.lightsOn });
       }
     };
     raf = requestAnimationFrame(loop);
@@ -286,12 +297,13 @@ export function PropHunt({ code, me, players, startedAt, isHost, onBackToLobby, 
             </div>
           ))}
         </div>
+        {!iDead && <Button aria-label={hud.lights ? "Matikan lampu" : "Nyalakan lampu"} title={`Saklar lampu (T)`} variant={hud.lights ? "default" : "secondary"} size="icon" onPointerDown={(e) => e.stopPropagation()} onClick={() => act.current.lights()} className="pointer-events-auto shrink-0">{hud.lights ? <Lightbulb className="size-5" /> : <LightbulbOff className="size-5" />}</Button>}
         <MicButton code={code} me={me} className="pointer-events-auto" />
         <MuteButton className="pointer-events-auto" />
         <ExitMatchButton onExit={onLeave} className="pointer-events-auto" />
       </div>
       {iHunt && !iDead ? <Crosshair className="pointer-events-none absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 text-foreground/70" /> : <div className="pointer-events-none absolute left-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/60" />}
-      {iHunt && !iDead && <div className="pointer-events-none absolute bottom-32 right-5 rounded bg-card/85 px-3 py-2 text-right"><div className="font-mono text-xl font-bold text-gold">{hud.ammo} / ∞</div>{hud.reloading && <div className="text-xs text-foreground">Mengisi peluru…</div>}</div>}
+      {iHunt && !iDead && <div className="pointer-events-none absolute right-2 top-16 rounded bg-card/85 px-3 py-1.5 text-right"><div className="font-mono text-xl font-bold text-gold">{hud.ammo} / ∞</div>{hud.reloading && <div className="text-xs text-foreground">Mengisi peluru…</div>}</div>}
       {iHunt && !iDead && <Button aria-label="Isi ulang peluru" title="Isi ulang peluru (R)" variant="secondary" size="icon" disabled={hud.reloading || hud.ammo === 7 || hud.phase !== "hunt"} onClick={() => act.current.reload()} className="absolute bottom-20 right-28 size-12 rounded-full"><RotateCw className={hud.reloading ? "size-5 animate-spin" : "size-5"} /></Button>}
       {toast && <div className="absolute left-1/2 top-24 -translate-x-1/2 rounded-lg border border-gold bg-card/90 px-4 py-2 text-center text-sm font-bold text-gold">{toast}</div>}
       {!iHunt && !iDead && hud.phase !== "roll" && !hud.disguise && hud.near && <div className="pointer-events-none absolute bottom-44 left-1/2 -translate-x-1/2 rounded bg-void/70 px-2 py-1 text-xs text-gold">Dekat: {hud.near} · tekan TIRU OBJEK{isTouch ? "" : " (F)"}</div>}
