@@ -56,3 +56,4 @@ use the editor.
 - Dev-only window.__propHunt exposes live state, shoot/reload and look actions for two-client verification; never expose profile credentials there. Why: browser tests must exercise the actual match rather than a duplicate simulation.
 - Prop Hunt first-person Mark 23 renders in a separate overlay scene (`fpScene`, drawn after `clearDepth`) with the rig's eye point at the camera origin. Why: walls must never cut the hands, and the cm-scale FPS rig only lines up when anchored at its own eye.
 - Prop Hunt room light switch is a round-scoped `lights` broadcast; lights on brightens the house and turns the hunter's headlamp off, and every new round starts dark. Why: keeps all players' views in sync without server state.
+- Load Mark 23 from the tracked binary in public/models via BASE_URL, not the CDN pointer. Why: repository clones must include the weapon model.

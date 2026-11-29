@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import model from "@/assets/models/mark-23.glb.asset.json";
 import { RELOAD_MS, SHOT_MS } from "./hunter-weapon";
 
 let source: Promise<GLTF> | undefined;
@@ -21,7 +20,7 @@ export function createMark23(firstPerson: boolean) {
     mixer.stopAllAction(); action.reset().setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true;
     action.setEffectiveTimeScale(action.getClip().duration / duration).play(); active = name; until = performance.now() + duration * 1000;
   };
-  source ??= new GLTFLoader().loadAsync(model.url);
+  source ??= new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/mark-23.glb`);
   void source.then((gltf) => {
     if (dead) return;
     scene = clone(gltf.scene); mixer = new THREE.AnimationMixer(scene);
