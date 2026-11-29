@@ -8,6 +8,7 @@ import { EMOTES } from "@/lib/emotes";
 export function CharImg({ id, className, emote, style, walking }: { id: CharId; className?: string; emote?: string | null; style?: React.CSSProperties; walking?: boolean }) {
   const html = useMemo(() => characterSvg(id).replace("<svg ", '<svg style="height:100%;width:auto;display:block;overflow:visible" '), [id]);
   const delay = useMemo(() => `${-(Math.random() * 4).toFixed(2)}s`, []);
+  if (id === "raja_iblis") return <img src={`${import.meta.env.BASE_URL}models/raja-iblis.webp`} alt="Raja Iblis" className={cn("inline-block select-none object-contain", className)} style={style} draggable={false} />;
   return (
     <div className={cn("hm-char relative inline-block select-none", emote && `hm-emote-${emote}`, walking && "hm-walk", className)} style={{ ...style, ["--blink-delay" as string]: delay }} role="img" aria-label={id}>
       <div className="h-full" dangerouslySetInnerHTML={{ __html: html }} />

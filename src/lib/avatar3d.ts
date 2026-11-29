@@ -2,9 +2,10 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { CharId } from "./art";
+import { buildRajaIblis } from "./raja-iblis";
 
 type Pal = { glasses?: boolean; longHair?: number; cover: number; top: number; pants: number; shoe: number; skirt?: number; hair?: number; pack?: number; torch: number; iris: string; girl: boolean };
-const PAL: Record<CharId, Pal> = {
+const PAL: Record<Exclude<CharId, "raja_iblis">, Pal> = {
   raka: { cover: 0x17171b, top: 0x1b1b20, pants: 0x1f1f24, shoe: 0x141416, hair: 0x7a4a2a, torch: 0x2a2a2e, iris: "#4a3426", girl: false },
   aisyah: { cover: 0xf6b6cf, top: 0xf4a9c6, pants: 0x141416, shoe: 0xf2a6c4, skirt: 0xe37fa7, torch: 0xe7b62c, iris: "#6b3a30", girl: true },
   qila: { cover: 0x111114, top: 0x2f9f95, pants: 0x18181c, shoe: 0x1a1a1e, torch: 0x2a2a2e, iris: "#4a3426", girl: true },
@@ -70,9 +71,10 @@ export function nameTag(name: string, color = "#f4efe6") {
   s.scale.set(1.1, 0.24, 1); return s;
 }
 
-export type Avatar = { root: THREE.Group; update: (o: { dt: number; t: number; moving: boolean; pitch: number; emote: string | null; armed?: boolean }) => void };
+export type Avatar = { root: THREE.Group; ready?: Promise<void>; dispose?: () => void; update: (o: { dt: number; t: number; moving: boolean; pitch: number; emote: string | null; armed?: boolean }) => void };
 
 export function buildAvatar(id: CharId, mat: (p: THREE.MeshStandardMaterialParameters) => THREE.Material, low: boolean): Avatar {
+  if (id === "raja_iblis") return buildRajaIblis();
   const P = PAL[id]; const seg = low ? 6 : 12;
   const m = (color: number) => mat({ color, roughness: 0.85 });
   // rounded, smooth-shaded shapes everywhere: no hard cube edges

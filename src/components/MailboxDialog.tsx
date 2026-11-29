@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCheck, Mail, MailOpen } from "lucide-react";
+import { CheckCheck, Gift, Mail, MailOpen } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "./AppState";
 import { refreshStats } from "@/lib/stats";
+import { canClaimMail, claimMailReward } from "@/lib/mail-rewards";
+import { Stage3D } from "./Stage3D";
 import {
   ANNOUNCEMENT_CATS,
   fetchAnnouncements,
@@ -24,6 +26,20 @@ export function MailboxDialog() {
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [claiming, setClaiming] = useState(false);
+  const [claimError, setClaimError] = useState("");
+  const [celebrate, setCelebrate] = useState(false);
+
+  async function claim() {
+    if (!account || !selected || claiming || !canClaimMail(selected)) return;
+    setClaiming(true); setClaimError("");
+    try {
+      const result = await claimMailReward(account, selected.id);
+      setItems((list) => list.map((item) => item.id === selected.id ? { ...item, claimed: true } : item));
+      setCelebrate(!result.already_claimed);
+    } catch (error) { setClaimError(error instanceof Error ? error.message : "Gagal mengambil hadiah. Coba lagi."); }
+    finally { setClaiming(false); }
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -53,7 +69,7 @@ export function MailboxDialog() {
     setReadIds((prev) => (prev.has(selected.id) ? prev : markRead(selected.id, prev)));
   }, [open, selected]);
 
-  const unread = unreadCount(items, readIds);
+  const unread = unreadCount(items.filter((x) => !canClaimMail(x)), readIds) + items.filter(canClaimMail).length;
 
   function pick(item: Announcement) {
     setSelectedId(item.id);
@@ -67,10 +83,10 @@ export function MailboxDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button aria-label="Pesan Masuk" className="relative flex size-9 items-center justify-center rounded-lg border border-border bg-card/80">
+        <Button variant="ghost" size="icon" aria-label="Pesan Masuk" className="relative flex size-9 items-center justify-center rounded-lg border border-border bg-card/80">
           <Mail className="size-4" />
           {unread > 0 && <span aria-label={`${unread} pesan belum dibaca`} className="absolute -right-1 -top-1 size-2.5 rounded-full bg-destructive ring-2 ring-background" />}
-        </button>
+        </Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-[82vh] max-w-2xl flex-col gap-3 overflow-hidden p-4">
         <DialogHeader className="flex-row items-center justify-between space-y-0 pr-6">
@@ -94,7 +110,7 @@ export function MailboxDialog() {
             <div className="flex max-h-44 flex-col gap-1.5 overflow-y-auto pr-1 sm:max-h-[56vh]">
               {items.map((item) => {
                 const cat = ANNOUNCEMENT_CATS[item.category];
-                const isRead = readIds.has(item.id);
+                const isRead = readIds.has(item.id) && !canClaimMail(item);
                 const active = selected?.id === item.id;
                 return (
                   <button
@@ -125,11 +141,29 @@ export function MailboxDialog() {
                 <h3 className="text-base font-bold text-foreground">{selected.title}</h3>
                 <div className="mb-3 text-xs text-muted-foreground">Dari: {selected.sender_nama}</div>
                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{selected.body}</p>
+                {selected.reward_character === "raja_iblis" && (
+                  <div className="mt-4 flex flex-col items-center gap-3">
+                    <Stage3D className="h-44 w-full" actors={[{ key: "mail-reward", karakter: "raja_iblis" }]} />
+                    <Button className="w-full" disabled={claiming || selected.claimed === true || !account} onClick={() => void claim()}>
+                      <Gift className="mr-2 size-4" />{selected.claimed ? "Sudah Diklaim" : claiming ? "Mengambil hadiah…" : "KLAIM HADIAH"}
+                    </Button>
+                    {claimError && <p role="alert" className="text-xs text-destructive">{claimError}</p>}
+                    {selected.claimed && <p className="text-xs text-gold">Raja Iblis tersedia di Peti Karakter.</p>}
+                  </div>
+                )}
               </article>
             )}
           </div>
         )}
       </DialogContent>
+      <Dialog open={celebrate} onOpenChange={setCelebrate}>
+        <DialogContent className="max-w-sm border-gold bg-void">
+          <DialogHeader><DialogTitle className="text-center font-horror text-4xl text-gold">SELAMAT!</DialogTitle></DialogHeader>
+          <Stage3D className="h-64 w-full" actors={[{ key: "claimed-reward", karakter: "raja_iblis" }]} />
+          <p className="text-center font-bold text-gold">RAJA IBLIS</p>
+          <Button onClick={() => setCelebrate(false)}>LANJUT</Button>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }

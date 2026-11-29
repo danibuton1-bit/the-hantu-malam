@@ -1,5 +1,5 @@
 // All game art is generated as SVG strings: reused by React (inline, animated) and the 3D scene (as images).
-export type CharId = "raka" | "aisyah" | "qila" | "nabila" | "alker" | "qilay" | "safa";
+export type CharId = "raka" | "aisyah" | "qila" | "nabila" | "alker" | "qilay" | "safa" | "raja_iblis";
 
 type Look = { nama: string; desc: string; top: string; topShade: string; torch: string };
 export const CHARACTERS: Record<CharId, Look> = {
@@ -10,10 +10,13 @@ export const CHARACTERS: Record<CharId, Look> = {
   alker: { nama: "ALKER", desc: "Bos Muda berambut cepak, jersey hijau, sabuk taktis dan jimat.", top: "#2f8a3e", topShade: "#246e31", torch: "#2a2a2e" },
   qilay: { nama: "QILAY", desc: "Hijab abu, kacamata hitam bulat, kaos merah Hantu Malam dan jeans.", top: "#c8262f", topShade: "#a11d25", torch: "#2a2a2e" },
   safa: { nama: "SAFA", desc: "Hoodie hitam bertudung, rambut panjang bergelombang, sepatu bot tempur.", top: "#18181c", topShade: "#26262c", torch: "#e7b62c" },
+  raja_iblis: { nama: "RAJA IBLIS", desc: "Penguasa kegelapan. Hadiah pengujian gratis melalui Pesan Masuk.", top: "#58222a", topShade: "#271219", torch: "#e7b62c" },
 };
 /** Characters every new account may pick; the rest are Putaran Pusaka prizes. */
 export const STARTER_IDS: CharId[] = ["raka", "aisyah", "qila", "nabila"];
 export const PRIZE_CHARS: CharId[] = ["alker", "qilay", "safa"];
+export const LOCKED_CHARS: CharId[] = [...PRIZE_CHARS, "raja_iblis"];
+export const isCharacterLocked = (id: CharId, collection: readonly string[]) => LOCKED_CHARS.includes(id) && !collection.includes(id);
 export const CHAR_IDS = STARTER_IDS;
 export const isChar = (v: unknown): v is CharId => typeof v === "string" && v in CHARACTERS;
 /** Old saves used "zahra" for the black-hijab hunter, now called Qila. */
@@ -230,9 +233,10 @@ ${face({ iris: "#3e2a20", girl: true, mood: "senyum" })}
 <path d="M27 60 q-2 8 2 14 M73 60 q2 8 -2 14" stroke="#0d0d10" stroke-width="5" fill="none" stroke-linecap="round"/>
 <path d="M40 30 q8 -3 16 0" stroke="#2a2a32" stroke-width="1.2" fill="none"/>`;
 }
-const BODIES: Record<CharId, () => string> = { raka, aisyah, qila, nabila, alker, qilay, safa };
+const BODIES: Record<Exclude<CharId, "raja_iblis">, () => string> = { raka, aisyah, qila, nabila, alker, qilay, safa };
 
 export function characterSvg(id: CharId): string {
+  if (id === "raja_iblis") return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><text x="50" y="75" text-anchor="middle" fill="currentColor" font-size="12">RAJA IBLIS</text></svg>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 0 112 142"><ellipse cx="50" cy="138" rx="26" ry="3.5" fill="#000" opacity=".35"/><g class="hm-body" style="transform-origin:50px 138px">${BODIES[id]()}</g></svg>`;
 }
 

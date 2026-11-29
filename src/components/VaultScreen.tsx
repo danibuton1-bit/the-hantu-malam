@@ -1,10 +1,11 @@
 // Fullscreen "Peti Karakter": pick a character (saved to the account) and equip emotes onto the wheel slots.
 import { useState } from "react";
 import { X } from "lucide-react";
+import { Button } from "./ui/button";
 import { useApp } from "./AppState";
 import { Stage3D } from "./Stage3D";
 import { CharImg, EmoteIcon } from "./Art";
-import { CHARACTERS, PRIZE_CHARS, type CharId } from "@/lib/art";
+import { CHARACTERS, PRIZE_CHARS, isCharacterLocked, type CharId } from "@/lib/art";
 import { useStats } from "@/lib/stats";
 import { saveKarakter } from "@/lib/account";
 import { EMOTES, emoteLabel } from "@/lib/emotes";
@@ -19,11 +20,11 @@ export function VaultScreen({ onClose }: { onClose: () => void }) {
   const [msg, setMsg] = useState("");
   const stats = useStats(account);
   if (!account) return null;
-  const locked = (k: CharId) => PRIZE_CHARS.includes(k) && !stats.koleksi.includes(k);
+  const locked = (k: CharId) => isCharacterLocked(k, stats.koleksi);
 
   async function pickChar(k: CharId) {
     if (!account || k === account.karakter_pilihan) return;
-    if (locked(k)) { setMsg(`${CHARACTERS[k].nama} terkunci. Dapatkan di Putaran Pusaka.`); return; }
+    if (locked(k)) { setMsg(k === "raja_iblis" ? "Klaim Raja Iblis gratis melalui Pesan Masuk." : `${CHARACTERS[k].nama} terkunci. Dapatkan di Putaran Pusaka.`); return; }
     try { await saveKarakter(account, k); setAccount({ ...account, karakter_pilihan: k }); setMsg("Kostum dipakai."); }
     catch { setMsg("Gagal menyimpan, coba lagi."); }
   }
@@ -34,7 +35,7 @@ export function VaultScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-[60] flex bg-void">
-      <nav className="flex w-36 shrink-0 flex-col gap-1 border-r border-border bg-card/60 p-2 pt-12">
+      <nav className="flex w-20 shrink-0 flex-col gap-1 border-r border-border bg-card/60 p-2 pt-12 md:w-36">
         <button onClick={() => setTab("kostum")} className={`rounded-md px-2 py-2 text-left text-xs font-bold ${tab === "kostum" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>Kostum</button>
         <button onClick={() => setTab("emote")} className={`rounded-md px-2 py-2 text-left text-xs font-bold ${tab === "emote" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>Roda Emote</button>
       </nav>
@@ -43,14 +44,14 @@ export function VaultScreen({ onClose }: { onClose: () => void }) {
         <Stage3D className="absolute inset-0 top-8" actors={[{ key: account.id, karakter: account.karakter_pilihan, emote: preview }]} selfKey={account.id} />
         {msg && <p className="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs text-gold">{msg}</p>}
       </section>
-      <aside className="w-72 shrink-0 overflow-y-auto border-l border-border bg-card/70 p-3 pt-12">
+      <aside className="w-36 shrink-0 overflow-y-auto border-l border-border bg-card/70 p-2 pt-12 md:w-72 md:p-3 md:pt-12">
         {tab === "kostum" ? (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {(Object.keys(CHARACTERS) as CharId[]).map((k) => (
-              <button key={k} onClick={() => void pickChar(k)} className={`flex flex-col items-center rounded-lg border p-2 ${account.karakter_pilihan === k ? "border-gold bg-gold/10" : "border-border"}`}>
+              <Button variant="ghost" key={k} onClick={() => void pickChar(k)} className={`flex h-auto flex-col items-center rounded-lg border p-2 ${account.karakter_pilihan === k ? "border-gold bg-gold/10" : "border-border"}`}>
                 <CharImg id={k} className={`h-20 ${locked(k) ? "opacity-40 grayscale" : ""}`} /><span className="mt-1 text-xs font-bold">{CHARACTERS[k].nama}</span>
-                {account.karakter_pilihan === k ? <span className="text-[9px] text-gold">DIPAKAI</span> : locked(k) ? <span className="text-[9px] text-muted-foreground">TERKUNCI · Pusaka</span> : PRIZE_CHARS.includes(k) ? <span className="text-[9px] text-primary">PAKAI</span> : null}
-              </button>
+                {account.karakter_pilihan === k ? <span className="text-[9px] text-gold">DIPAKAI</span> : locked(k) ? <span className="text-[9px] text-muted-foreground">{k === "raja_iblis" ? "KLAIM DI PESAN MASUK" : "TERKUNCI · Pusaka"}</span> : (PRIZE_CHARS.includes(k) || k === "raja_iblis") ? <span className="text-[9px] text-primary">PAKAI</span> : null}
+              </Button>
             ))}
           </div>
         ) : (

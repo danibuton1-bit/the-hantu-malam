@@ -1,7 +1,7 @@
 // Lobby 3D stage: squad avatars on a hexagonal altar over a transparent canvas (lobby video stays fully visible behind).
 // Solo: drag rotates only your own character. Squad: no rotation; tapping your own character opens the emote wheel.
 // Pair emotes (hug/kiss) walk the actor to the nearest squad mate, both turn to face each other, then return.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { buildAvatar, nameTag, type Avatar } from "@/lib/avatar3d";
 import { buildKuyang } from "@/lib/kuyang3d";
@@ -15,12 +15,16 @@ const FACE_CAMERA = Math.PI; // avatars are modelled facing -Z; the camera sits 
 
 export function Stage3D({ actors, kuyang = false, className, kuyangOnly = false, selfKey, onSelfTap }: { actors: StageActor[]; kuyang?: boolean; kuyangOnly?: boolean; className?: string; selfKey?: string; onSelfTap?: () => void }) {
   const wrap = useRef<HTMLDivElement>(null);
+  const [assetError, setAssetError] = useState("");
   const live = useRef(actors); live.current = actors;
   const tapRef = useRef(onSelfTap); tapRef.current = onSelfTap;
   const sig = actors.map((a) => a.key + a.karakter + (a.nama ?? "")).join("|");
 
   useEffect(() => {
-    const host = wrap.current!; const canvas = document.createElement("canvas");
+    const host = wrap.current; if (!host) return;
+    setAssetError(""); delete host.dataset["sceneReady"];
+    let active = true;
+    const canvas = document.createElement("canvas");
     canvas.className = "block h-full w-full touch-none"; host.appendChild(canvas);
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     renderer.setClearColor(0x000000, 0);
@@ -54,6 +58,11 @@ export function Stage3D({ actors, kuyang = false, className, kuyangOnly = false,
       let tag: THREE.Object3D | null = null;
       if (ac.nama) { tag = nameTag(ac.nama, ac.crown ? "#e8b730" : "#f4efe6"); tag.position.set(x, 1.95, 0); stage.add(tag); }
       avs.push({ a, key: ac.key, home: new THREE.Vector3(x, 0, 0), baseRot, tag });
+    });
+    void Promise.all(avs.map((v) => v.a.ready)).then(() => {
+      if (!active) return;
+      const failed = avs.find((v) => v.a.root.userData["error"]);
+      if (failed) setAssetError(String(failed.a.root.userData["error"]));
     });
     const ku = kuyang || kuyangOnly ? buildKuyang(false) : null;
     if (ku) { ku.root.position.set(0, 0, kuyangOnly ? 0 : -1.4); ku.root.scale.setScalar(kuyangOnly ? 1.6 : 1.2); stage.add(ku.root); }
@@ -112,11 +121,11 @@ export function Stage3D({ actors, kuyang = false, className, kuyangOnly = false,
       rim.intensity = 10 + Math.sin(t * 5) * 3;
       (ring.material as THREE.MeshBasicMaterial).opacity = 0.6 + Math.sin(t * 2) * 0.25;
       renderer.render(scene, camera);
+      if (avs.every((v) => !v.a.root.userData["loading"])) host.dataset["sceneReady"] = "1";
     };
     raf = requestAnimationFrame(loop);
-    host.dataset["sceneReady"] = "1";
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); canvas.removeEventListener("pointerdown", pd); window.removeEventListener("pointermove", pm); window.removeEventListener("pointerup", pu); renderer.dispose(); canvas.remove(); };
+    return () => { active = false; cancelAnimationFrame(raf); avs.forEach((v) => v.a.dispose?.()); ro.disconnect(); canvas.removeEventListener("pointerdown", pd); window.removeEventListener("pointermove", pm); window.removeEventListener("pointerup", pu); renderer.dispose(); canvas.remove(); };
   }, [sig, kuyang, kuyangOnly, selfKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <div ref={wrap} className={className} />;
+  return <div ref={wrap} className={className}>{assetError && <p role="alert" className="absolute inset-x-2 top-1/2 z-10 text-center text-xs text-destructive">{assetError}</p>}</div>;
 }

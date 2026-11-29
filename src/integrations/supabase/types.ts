@@ -179,6 +179,39 @@ export type Database = {
           },
         ]
       }
+      mail_reward_claims: {
+        Row: {
+          announcement_id: string
+          claimed_at: string
+          profile_id: string
+        }
+        Insert: {
+          announcement_id: string
+          claimed_at?: string
+          profile_id: string
+        }
+        Update: {
+          announcement_id?: string
+          claimed_at?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mail_reward_claims_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "system_announcements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mail_reward_claims_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       media_assets: {
         Row: {
           created_at: string
@@ -365,6 +398,7 @@ export type Database = {
           created_at: string
           id: string
           recipient_id: string | null
+          reward_character: string | null
           sender_nama: string
           title: string
         }
@@ -374,6 +408,7 @@ export type Database = {
           created_at?: string
           id?: string
           recipient_id?: string | null
+          reward_character?: string | null
           sender_nama?: string
           title: string
         }
@@ -383,6 +418,7 @@ export type Database = {
           created_at?: string
           id?: string
           recipient_id?: string | null
+          reward_character?: string | null
           sender_nama?: string
           title?: string
         }
@@ -474,6 +510,10 @@ export type Database = {
       }
       award_match: {
         Args: { p_id: string; p_kode: string; p_won: boolean }
+        Returns: Json
+      }
+      claim_mail_reward: {
+        Args: { p_announcement: string; p_id: string; p_kode: string }
         Returns: Json
       }
       create_profile: {
@@ -618,6 +658,7 @@ export type Database = {
           created_at: string
           id: string
           recipient_id: string | null
+          reward_character: string | null
           sender_nama: string
           title: string
         }[]
@@ -627,6 +668,12 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      my_mail_claims: {
+        Args: { p_id: string; p_kode: string }
+        Returns: {
+          announcement_id: string
+        }[]
       }
       my_topups: {
         Args: { p_id: string; p_kode: string }
@@ -661,6 +708,7 @@ export type Database = {
           created_at: string
           id: string
           recipient_id: string | null
+          reward_character: string | null
           sender_nama: string
           title: string
         }
